@@ -163,7 +163,7 @@ export function AiHealthStatusCard() {
             <div className="pt-1 text-[11px] text-[var(--neutral-over)] bg-card p-2.5 rounded-xl space-y-1">
               <p className="break-all">{status.error}</p>
               <p className="text-muted-foreground">
-                Check <span className="font-mono">ANTHROPIC_API_KEY</span> in your Vercel project settings (and that your Anthropic account has credit), then retry Test Connection.
+                Check <span className="font-mono">ANTHROPIC_API_KEY</span> in your Vercel project settings (and that your Anthropic account has credit), then tap Test AI Connection again.
               </p>
             </div>
           )}

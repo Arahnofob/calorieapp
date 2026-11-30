@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 
 export const SYNC_SESSION_COOKIE = 'opencalory_sync_session';
-export const SYNC_SESSION_MAX_AGE_SECONDS = 2_592_000; // 30 days
+export const SYNC_SESSION_MAX_AGE_SECONDS = 15_552_000; // 180 days: enter the household password about twice a year
 
 export const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',

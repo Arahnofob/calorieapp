@@ -683,7 +683,7 @@ describe('Central Database (Turso / libSQL) & Hybrid Dexie Sync', () => {
       expect(setCookie).toContain('opencalory_sync_session=');
       expect(setCookie.toLowerCase()).toContain('httponly');
       expect(setCookie.toLowerCase()).toContain('samesite=lax');
-      expect(setCookie).toContain('Max-Age=2592000');
+      expect(setCookie).toContain('Max-Age=15552000');
 
       const cookiePair = setCookie.split(';')[0];
       const unlockedStatus = await syncSessionGet(

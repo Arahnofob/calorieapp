@@ -30,6 +30,8 @@ export interface ClaudeConfig {
   apiKey: string;
   model: string;
   effort: ClaudeEffort;
+  /** Needed only for organization-wide keys that are not scoped to one workspace. */
+  workspaceId: string;
 }
 
 export function getClaudeConfig(): ClaudeConfig {
@@ -38,7 +40,8 @@ export function getClaudeConfig(): ClaudeConfig {
   const rawEffort = process.env.ANTHROPIC_EFFORT?.trim().toLowerCase();
   const effort: ClaudeEffort =
     rawEffort === 'medium' || rawEffort === 'high' ? rawEffort : 'low';
-  return { isConfigured: apiKey.length > 0, apiKey, model, effort };
+  const workspaceId = process.env.ANTHROPIC_WORKSPACE_ID?.trim() || '';
+  return { isConfigured: apiKey.length > 0, apiKey, model, effort, workspaceId };
 }
 
 export class ClaudeRequestError extends Error {
@@ -152,11 +155,20 @@ export interface ClaudeCallOptions {
   signal?: AbortSignal;
 }
 
-let cachedClient: { apiKey: string; client: Anthropic } | null = null;
+let cachedClient: { cacheKey: string; client: Anthropic } | null = null;
 
-function getClient(apiKey: string): Anthropic {
-  if (!cachedClient || cachedClient.apiKey !== apiKey) {
-    cachedClient = { apiKey, client: new Anthropic({ apiKey, maxRetries: 2 }) };
+function getClient(apiKey: string, workspaceId: string): Anthropic {
+  const cacheKey = `${apiKey}|${workspaceId}`;
+  if (!cachedClient || cachedClient.cacheKey !== cacheKey) {
+    cachedClient = {
+      cacheKey,
+      client: new Anthropic({
+        apiKey,
+        maxRetries: 2,
+        // Organization-wide keys must name the workspace to bill.
+        ...(workspaceId ? { defaultHeaders: { 'anthropic-workspace-id': workspaceId } } : {}),
+      }),
+    };
   }
   return cachedClient.client;
 }
@@ -192,6 +204,12 @@ function toRequestError(err: unknown): ClaudeRequestError {
     );
   }
   if (err instanceof Anthropic.BadRequestError) {
+    if (/workspace/i.test(err.message)) {
+      return new ClaudeRequestError(
+        'This Anthropic API key is not tied to a workspace. Create a key inside a workspace in the Anthropic Console, or set ANTHROPIC_WORKSPACE_ID in Vercel, then redeploy.',
+        400
+      );
+    }
     return new ClaudeRequestError(`Claude could not process this request: ${err.message}`, 400);
   }
   if (err instanceof Anthropic.APIConnectionTimeoutError) {
@@ -225,7 +243,7 @@ export async function callClaude(
   }
 
   const request = toClaudeRequest(messages);
-  const client = getClient(config.apiKey);
+  const client = getClient(config.apiKey, config.workspaceId);
 
   let response: Anthropic.Message;
   try {

@@ -41,8 +41,11 @@ Keep both values in a note for Step 3.
    time for two people on Claude Haiku 5.5).
 3. **Set a monthly spend limit** in the console's limits settings, for example
    $5/month. This caps the cost even if something goes wrong.
-4. Create an **API key** and copy it (it starts with `sk-ant-`). You only see it
-   once, so put it in your note right away.
+4. Open (or create) a **workspace** in the console and create the **API key
+   inside it**. Copy it right away (it starts with `sk-ant-`); you only see it
+   once. A key made at the organization level, outside any workspace, also
+   works if you add `ANTHROPIC_WORKSPACE_ID` (the workspace's `wrkspc_…` ID) in
+   Vercel.
 
 ## Step 3: Put the app online (Vercel)
 
@@ -122,6 +125,7 @@ Then set your goals: **Settings → Targets** (each of you has your own).
 |---|---|
 | The app says "Setup needed: add SYNC_ACCESS_KEY" | Add the variable in Vercel and redeploy. |
 | Photos fail with "rejected the API key" | Check `ANTHROPIC_API_KEY` in Vercel, then redeploy. |
+| "API key is not tied to a workspace" | Create a key inside a workspace in the Anthropic Console and replace `ANTHROPIC_API_KEY`, or add `ANTHROPIC_WORKSPACE_ID`, then redeploy. |
 | Photos fail with "spend limit" / "busy" | You hit the monthly limit you set in the Anthropic console, or Claude is briefly busy. |
 | Data doesn't appear on the other phone | Check the database card in Settings says *Turso Cloud*; if it says *Ephemeral*, the Turso variables are missing. |
 | Camera doesn't open | iPhone Settings → Safari → Camera → Allow, and make sure you use the `https://` address. |

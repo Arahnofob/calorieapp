@@ -37,6 +37,7 @@ describe('Claude provider', () => {
   beforeEach(() => {
     delete process.env.ANTHROPIC_MODEL;
     delete process.env.ANTHROPIC_EFFORT;
+    delete process.env.ANTHROPIC_WORKSPACE_ID;
     delete process.env.AI_BASE_URL;
     delete process.env.SYNC_ACCESS_KEY;
     process.env.ANTHROPIC_API_KEY = 'sk-ant-test-key';
@@ -118,6 +119,34 @@ describe('Claude provider', () => {
     });
     expect(body).not.toHaveProperty('temperature');
     expect(body).not.toHaveProperty('thinking');
+  });
+
+  it('sends the workspace header for organization-wide keys when ANTHROPIC_WORKSPACE_ID is set', async () => {
+    process.env.ANTHROPIC_WORKSPACE_ID = 'wrkspc_test123';
+    const fetchMock = vi.fn().mockResolvedValue(claudeReply('ok'));
+    vi.stubGlobal('fetch', fetchMock);
+    await callClaude([{ role: 'user', content: 'Hello' }]);
+    const headers = new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers);
+    expect(headers.get('anthropic-workspace-id')).toBe('wrkspc_test123');
+  });
+
+  it('explains the workspace error in plain words', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            type: 'error',
+            error: {
+              type: 'invalid_request_error',
+              message: 'This API key is not scoped to a workspace, so this request must include the anthropic-workspace-id header',
+            },
+          }),
+          { status: 400, headers: { 'content-type': 'application/json' } }
+        )
+      )
+    );
+    await expect(callClaude([{ role: 'user', content: 'x' }])).rejects.toThrow(/ANTHROPIC_WORKSPACE_ID/);
   });
 
   it('turns refusals into a friendly error', async () => {

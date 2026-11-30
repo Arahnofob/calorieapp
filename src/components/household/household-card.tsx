@@ -46,7 +46,7 @@ export function HouseholdCard() {
               }}
               className={`rounded-xl px-3 py-2.5 text-sm font-semibold truncate border transition-colors ${
                 isActive
-                  ? "bg-foreground text-background border-foreground"
+                  ? "bg-primary text-primary-foreground border-primary"
                   : "bg-surface-sub text-foreground border-border/60"
               }`}
             >

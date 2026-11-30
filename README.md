@@ -1,7 +1,10 @@
-# Calorie App
+<p align="center"><img src="public/icons/icon-192.png" width="96" alt="Forkcast icon"></p>
 
-A private calorie and macro tracker for our household, installed on our iPhones
-as a home-screen web app.
+# Forkcast
+
+*Fork + forecast*: a private calorie and macro tracker for our household,
+installed on our iPhones as a home-screen web app. Log what's on your fork,
+see where your weight trend is heading.
 
 - **Two people, one app**: each person has their own diary, goals and weight;
   custom foods, scanned products and recipes are shared. The dashboard shows
@@ -14,6 +17,8 @@ as a home-screen web app.
   calories. You review and adjust before saving.
 - Macros, weight trends with an adaptive TDEE, recipes, and metric units (kg, g,
   kcal).
+- Five colour palettes (Citrus, Fresh, Berry, Lagoon, Graphite), each in light
+  and dark: Settings → Data & Theme.
 
 **Setting it up?** Follow [SETUP.md](SETUP.md) (about 30 minutes, free hosting).
 

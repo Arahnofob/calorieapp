@@ -125,7 +125,7 @@ export const FoodSearchRow = React.memo(function FoodSearchRow({
           aria-pressed={isPinned}
           className={`touch-target p-1.5 rounded-full border transition-colors ${
             isPinned
-              ? 'bg-foreground text-background border-foreground'
+              ? 'bg-primary text-primary-foreground border-primary'
               : 'bg-card text-muted-foreground border-border hover:text-foreground'
           }`}
         >
@@ -135,7 +135,7 @@ export const FoodSearchRow = React.memo(function FoodSearchRow({
           type="button"
           onClick={(e) => onQuickLog(e, entry)}
           aria-label={`Quick log ${itemName}`}
-          className="touch-target p-1.5 rounded-full bg-card border border-border text-muted-foreground hover:bg-foreground hover:text-background hover:border-foreground transition-colors"
+          className="touch-target p-1.5 rounded-full bg-card border border-border text-muted-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
         </button>

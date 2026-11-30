@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Our household calorie and macro tracker',
     start_url: '/',
     display: 'standalone',
-    background_color: '#121316',
-    theme_color: '#121316',
+    background_color: '#fff6ee',
+    theme_color: '#f26a2e',
     icons: [
       {
         src: '/icons/icon-192.png',

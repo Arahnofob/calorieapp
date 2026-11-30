@@ -8,6 +8,8 @@ import { AppBootGate } from "@/components/shell/app-boot-gate";
 import { MotionRoot } from "@/components/motion/motion-primitives";
 import { RouteDirectionProvider } from "@/components/motion/route-direction-context";
 import "./globals.css";
+import "./palettes.css";
+import { DEFAULT_PALETTE, PALETTE_BOOT_SCRIPT } from "@/components/theme/palettes";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,7 +30,7 @@ export const metadata: Metadata = {
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
@@ -51,8 +53,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#1e2229" },
-    { media: "(prefers-color-scheme: light)", color: "#f2f4f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#1f1611" },
+    { media: "(prefers-color-scheme: light)", color: "#fff6ee" },
   ],
 };
 
@@ -64,11 +66,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} dark palette-${DEFAULT_PALETTE} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PALETTE_BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
-        <ThemeProvider defaultTheme="dark">
+        <ThemeProvider defaultTheme="system">
           <MotionRoot>
             <RouteDirectionProvider>
               <PwaRegister />

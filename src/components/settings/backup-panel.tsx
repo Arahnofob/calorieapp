@@ -295,7 +295,7 @@ export function BackupPanel({ className }: BackupPanelProps) {
           type="button"
           onClick={handleExport}
           disabled={isExporting || exportingCsvKind !== null}
-          className="touch-target tactile-press w-full sm:w-auto justify-center bg-foreground text-background hover:opacity-90 font-semibold px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0 shadow-xs"
+          className="touch-target tactile-press w-full sm:w-auto justify-center bg-primary text-primary-foreground hover:opacity-90 font-semibold px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0 shadow-xs"
         >
           <Download className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{isExporting ? "Exporting..." : "Export Backup"}</span>
@@ -487,7 +487,7 @@ export function BackupPanel({ className }: BackupPanelProps) {
               <button
                 type="button"
                 onClick={() => void handleConfirmReplace()}
-                className="touch-target tactile-press px-4 py-2 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90"
+                className="touch-target tactile-press px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90"
               >
                 Replace All Data
               </button>

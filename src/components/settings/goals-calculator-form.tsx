@@ -439,7 +439,7 @@ export function GoalsCalculatorForm() {
             onClick={() => handleModeSwitch('calculator')}
             className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
               targetMode === 'calculator'
-                ? 'bg-foreground text-background shadow-xs'
+                ? 'bg-primary text-primary-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -452,7 +452,7 @@ export function GoalsCalculatorForm() {
             onClick={() => handleModeSwitch('custom')}
             className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
               targetMode === 'custom'
-                ? 'bg-foreground text-background shadow-xs'
+                ? 'bg-primary text-primary-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -569,7 +569,7 @@ export function GoalsCalculatorForm() {
                     }}
                     className={`px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums transition-colors ${
                       isSelected
-                        ? 'bg-foreground text-background'
+                        ? 'bg-primary text-primary-foreground'
                         : 'bg-card text-muted-foreground hover:text-foreground border border-border/50'
                     }`}
                   >
@@ -612,7 +612,7 @@ export function GoalsCalculatorForm() {
                 }}
                 className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                   weightUnit === 'kg'
-                    ? 'bg-foreground text-background'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -627,7 +627,7 @@ export function GoalsCalculatorForm() {
                 }}
                 className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                   weightUnit === 'lb'
-                    ? 'bg-foreground text-background'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -1259,7 +1259,7 @@ export function GoalsCalculatorForm() {
         <button
           type="submit"
           disabled={isSaving}
-          className="tactile-press w-full h-11 px-4 rounded-full bg-foreground text-background font-semibold text-sm hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
+          className="tactile-press w-full h-11 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
         >
           {savedSuccess ? (
             <span className="animate-check-pop inline-flex items-center gap-1.5">

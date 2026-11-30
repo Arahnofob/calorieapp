@@ -393,7 +393,7 @@ function BarcodeScannerContent({
                           onClick={() => handleSelectServingOption(opt)}
                           className={`macro-spring active:scale-95 px-2.5 py-1 text-[11px] font-semibold rounded-full border ${
                             isActive
-                              ? 'bg-foreground text-background border-foreground shadow-xs'
+                              ? 'bg-primary text-primary-foreground border-primary shadow-xs'
                               : 'bg-card text-muted-foreground border-border hover:text-foreground'
                           }`}
                         >
@@ -447,7 +447,7 @@ function BarcodeScannerContent({
                           }}
                           className={`macro-spring active:scale-95 px-2.5 py-1 text-[11px] font-semibold rounded-full ${
                             amount === String(preset)
-                              ? 'bg-foreground text-background shadow-xs'
+                              ? 'bg-primary text-primary-foreground shadow-xs'
                               : 'bg-card text-muted-foreground hover:text-foreground'
                           }`}
                         >
@@ -466,7 +466,7 @@ function BarcodeScannerContent({
                           }}
                           className={`macro-spring active:scale-95 px-2.5 py-1 text-[11px] font-semibold rounded-full ${
                             amount === String(preset) && unit === 'ml'
-                              ? 'bg-foreground text-background shadow-xs'
+                              ? 'bg-primary text-primary-foreground shadow-xs'
                               : 'bg-card text-muted-foreground hover:text-foreground'
                           }`}
                         >
@@ -484,7 +484,7 @@ function BarcodeScannerContent({
                           }}
                           className={`macro-spring active:scale-95 px-2.5 py-1 text-[11px] font-semibold rounded-full ${
                             amount === String(preset) && unit === 'g'
-                              ? 'bg-foreground text-background shadow-xs'
+                              ? 'bg-primary text-primary-foreground shadow-xs'
                               : 'bg-card text-muted-foreground hover:text-foreground'
                           }`}
                         >
@@ -567,7 +567,7 @@ function BarcodeScannerContent({
                   type="button"
                   onClick={handleLogHitFood}
                   disabled={isLogging || parsedAmount <= 0}
-                  className="macro-spring active:scale-95 w-full py-2.5 px-4 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
+                  className="macro-spring active:scale-95 w-full py-2.5 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
                 >
                   {isLogging ? (
                     <Loader2
@@ -604,7 +604,7 @@ function BarcodeScannerContent({
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(true)}
-                  className="macro-spring active:scale-95 w-full py-2.5 px-4 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 flex items-center justify-center gap-1.5"
+                  className="macro-spring active:scale-95 w-full py-2.5 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 flex items-center justify-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Add Product Offline</span>
@@ -640,7 +640,7 @@ function BarcodeScannerContent({
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(true)}
-                  className="macro-spring active:scale-95 w-full py-2.5 px-4 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 flex items-center justify-center gap-1.5"
+                  className="macro-spring active:scale-95 w-full py-2.5 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 flex items-center justify-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Add Product Details</span>
@@ -737,7 +737,7 @@ function BarcodeScannerContent({
                   <button
                     type="submit"
                     disabled={isLookingUp || !manualBarcode.trim()}
-                    className="macro-spring active:scale-95 py-2 px-4 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center gap-1.5 shrink-0"
+                    className="macro-spring active:scale-95 py-2 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center gap-1.5 shrink-0"
                   >
                     {isLookingUp ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />

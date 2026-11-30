@@ -904,7 +904,7 @@ export function CustomFoodModal({
                 onClick={() => handleBasisChange('perServing')}
                 className={`tactile-press py-1.5 px-3 rounded-full text-xs font-semibold transition-colors ${
                   basis === 'perServing'
-                    ? 'bg-foreground text-background shadow-xs'
+                    ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -916,7 +916,7 @@ export function CustomFoodModal({
                 onClick={() => handleBasisChange('per100g')}
                 className={`tactile-press py-1.5 px-3 rounded-full text-xs font-semibold transition-colors ${
                   basis === 'per100g'
-                    ? 'bg-foreground text-background shadow-xs'
+                    ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -1428,7 +1428,7 @@ export function CustomFoodModal({
             <button
               type="submit"
               disabled={isSaving || !name.trim()}
-              className="tactile-press w-full py-2.5 px-4 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
+              className="tactile-press w-full py-2.5 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
             >
               {isSaving ? (
                 <Loader2

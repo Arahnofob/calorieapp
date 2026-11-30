@@ -95,7 +95,7 @@ export function WeightHistoryList({
               triggerHaptic(8);
               onLogFirst();
             }}
-            className="tactile-press mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90"
+            className="tactile-press mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Log First Weigh-In</span>

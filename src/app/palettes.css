@@ -1,0 +1,230 @@
+/*
+ * Colour palettes ("gammas"). Each palette re-tints the base tokens from
+ * globals.css for both light and dark mode. The class sits on <html> next to
+ * .dark / .light, e.g. <html class="dark palette-citrus">.
+ * Graphite (the original slate look) is the absence of a palette class.
+ */
+
+/* Shared mapping so each palette block only sets its core colours. */
+html[class*="palette-"] {
+  --canvas: var(--background);
+  --surface-canvas: var(--background);
+  --scrollbar-track: var(--background);
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --tile: var(--card);
+  --surface-card: var(--card);
+  --popover: var(--surface-elevated);
+  --tile-sub: var(--surface-sub);
+  --secondary: var(--surface-sub);
+  --muted: var(--surface-sub);
+  --ring: var(--primary);
+  --glass-focus-edge: var(--primary);
+  --calorie: var(--macro-calories);
+  --protein: var(--macro-protein);
+  --carbs: var(--macro-carbs);
+  --fat: var(--macro-fat);
+  --fiber: var(--macro-fiber);
+}
+
+/* ---------------------------------------------------------------- Citrus */
+html.palette-citrus.light {
+  --background: #fff6ee;
+  --foreground: #2b1d14;
+  --muted-foreground: #7a6455;
+  --card: rgba(255, 255, 255, 0.9);
+  --surface-sub: rgba(255, 234, 216, 0.82);
+  --surface-elevated: rgba(255, 252, 248, 0.95);
+  --accent: rgba(255, 226, 202, 0.9);
+  --border: rgba(122, 70, 30, 0.1);
+  --primary: #f26a2e;
+  --primary-foreground: #ffffff;
+  --glass-primary-gradient: linear-gradient(180deg, #ff8c50 0%, #f26a2e 58%, #de5a20 100%);
+  --macro-calories: #f26a2e;
+  --macro-protein: #d63e6a;
+  --macro-carbs: #2e9e6a;
+  --macro-fat: #d99a00;
+  --macro-fiber: #7c5ce6;
+  --neutral-over: #8a7566;
+  --canvas-ambient:
+    radial-gradient(760px circle at 10% 2%, rgba(255, 186, 130, 0.38), transparent 56%),
+    radial-gradient(680px circle at 92% 12%, rgba(255, 224, 130, 0.32), transparent 54%),
+    radial-gradient(760px circle at 80% 92%, rgba(255, 170, 150, 0.22), transparent 58%);
+  --canvas-ambient-secondary: radial-gradient(680px circle at 50% 30%, rgba(255, 255, 255, 0.6), transparent 70%);
+}
+html.palette-citrus.dark {
+  --background: #1f1611;
+  --foreground: #fff3ea;
+  --muted-foreground: #c2a997;
+  --card: rgba(46, 33, 25, 0.84);
+  --surface-sub: rgba(29, 20, 15, 0.8);
+  --surface-elevated: rgba(40, 28, 21, 0.92);
+  --accent: rgba(66, 46, 34, 0.85);
+  --border: rgba(255, 214, 186, 0.1);
+  --primary: #ff8a4c;
+  --primary-foreground: #2b1206;
+  --glass-primary-gradient: linear-gradient(180deg, #ffa06a 0%, #ff8a4c 58%, #f0743a 100%);
+  --macro-calories: #ff8a4c;
+  --macro-protein: #ff6f91;
+  --macro-carbs: #5bd08e;
+  --macro-fat: #ffd15c;
+  --macro-fiber: #b39cff;
+  --neutral-over: #b59c8a;
+  --canvas-ambient:
+    radial-gradient(760px circle at 10% 2%, rgba(255, 138, 76, 0.2), transparent 56%),
+    radial-gradient(680px circle at 92% 14%, rgba(255, 209, 92, 0.1), transparent 54%),
+    radial-gradient(840px circle at 76% 92%, rgba(255, 111, 145, 0.08), transparent 56%);
+  --canvas-ambient-secondary: radial-gradient(660px circle at 52% 28%, rgba(255, 200, 160, 0.05), transparent 68%);
+}
+
+/* ----------------------------------------------------------------- Fresh */
+html.palette-fresh.light {
+  --background: #f4f3ea;
+  --foreground: #1d2a22;
+  --muted-foreground: #5b6b60;
+  --card: rgba(255, 255, 255, 0.9);
+  --surface-sub: rgba(230, 236, 222, 0.85);
+  --surface-elevated: rgba(253, 253, 248, 0.95);
+  --accent: rgba(216, 232, 214, 0.9);
+  --border: rgba(40, 70, 50, 0.1);
+  --primary: #2e7d57;
+  --primary-foreground: #ffffff;
+  --glass-primary-gradient: linear-gradient(180deg, #3c9469 0%, #2e7d57 58%, #256a49 100%);
+  --macro-calories: #2e8b5c;
+  --macro-protein: #d9534f;
+  --macro-carbs: #3d82d6;
+  --macro-fat: #d39a12;
+  --macro-fiber: #8a6fd6;
+  --neutral-over: #6f7d73;
+  --canvas-ambient:
+    radial-gradient(760px circle at 10% 2%, rgba(150, 205, 165, 0.36), transparent 56%),
+    radial-gradient(680px circle at 92% 12%, rgba(255, 220, 170, 0.3), transparent 54%),
+    radial-gradient(760px circle at 78% 92%, rgba(190, 220, 160, 0.26), transparent 58%);
+  --canvas-ambient-secondary: radial-gradient(680px circle at 50% 30%, rgba(255, 255, 255, 0.6), transparent 70%);
+}
+html.palette-fresh.dark {
+  --background: #131b16;
+  --foreground: #eef4ee;
+  --muted-foreground: #9db1a3;
+  --card: rgba(29, 41, 34, 0.84);
+  --surface-sub: rgba(16, 23, 19, 0.8);
+  --surface-elevated: rgba(24, 34, 28, 0.92);
+  --accent: rgba(40, 58, 47, 0.85);
+  --border: rgba(200, 240, 215, 0.09);
+  --primary: #6fd39b;
+  --primary-foreground: #0d1a12;
+  --glass-primary-gradient: linear-gradient(180deg, #8ce0b1 0%, #6fd39b 58%, #58bf87 100%);
+  --macro-calories: #6fd39b;
+  --macro-protein: #ff8a73;
+  --macro-carbs: #6aa9ff;
+  --macro-fat: #f2c94c;
+  --macro-fiber: #b39cff;
+  --neutral-over: #8fa596;
+  --canvas-ambient:
+    radial-gradient(760px circle at 10% 2%, rgba(111, 211, 155, 0.16), transparent 56%),
+    radial-gradient(680px circle at 92% 14%, rgba(242, 201, 76, 0.08), transparent 54%),
+    radial-gradient(840px circle at 76% 92%, rgba(111, 211, 155, 0.08), transparent 56%);
+  --canvas-ambient-secondary: radial-gradient(660px circle at 52% 28%, rgba(200, 255, 220, 0.04), transparent 68%);
+}
+
+/* ----------------------------------------------------------------- Berry */
+html.palette-berry.light {
+  --background: #fbf2f5;
+  --foreground: #2a1520;
+  --muted-foreground: #7c5e6c;
+  --card: rgba(255, 255, 255, 0.9);
+  --surface-sub: rgba(246, 226, 234, 0.84);
+  --surface-elevated: rgba(255, 251, 253, 0.95);
+  --accent: rgba(244, 214, 227, 0.9);
+  --border: rgba(110, 30, 70, 0.1);
+  --primary: #c2316b;
+  --primary-foreground: #ffffff;
+  --glass-primary-gradient: linear-gradient(180deg, #d9467f 0%, #c2316b 58%, #a82559 100%);
+  --macro-calories: #c2316b;
+  --macro-protein: #e0643c;
+  --macro-carbs: #2e9e6a;
+  --macro-fat: #d39a12;
+  --macro-fiber: #6e5bd9;
+  --neutral-over: #8a7180;
+  --canvas-ambient:
+    radial-gradient(760px circle at 10% 2%, rgba(240, 160, 195, 0.34), transparent 56%),
+    radial-gradient(680px circle at 92% 12%, rgba(195, 175, 245, 0.28), transparent 54%),
+    radial-gradient(760px circle at 78% 92%, rgba(255, 190, 170, 0.22), transparent 58%);
+  --canvas-ambient-secondary: radial-gradient(680px circle at 50% 30%, rgba(255, 255, 255, 0.6), transparent 70%);
+}
+html.palette-berry.dark {
+  --background: #1c1219;
+  --foreground: #fceff5;
+  --muted-foreground: #c4a3b4;
+  --card: rgba(42, 27, 38, 0.84);
+  --surface-sub: rgba(26, 16, 23, 0.8);
+  --surface-elevated: rgba(36, 23, 32, 0.92);
+  --accent: rgba(62, 40, 55, 0.85);
+  --border: rgba(255, 200, 225, 0.09);
+  --primary: #ff6fa3;
+  --primary-foreground: #2a0716;
+  --glass-primary-gradient: linear-gradient(180deg, #ff8db7 0%, #ff6fa3 58%, #ef578e 100%);
+  --macro-calories: #ff6fa3;
+  --macro-protein: #ff9566;
+  --macro-carbs: #5bd08e;
+  --macro-fat: #ffd15c;
+  --macro-fiber: #a995ff;
+  --neutral-over: #b0909f;
+  --canvas-ambient:
+    radial-gradient(760px circle at 10% 2%, rgba(255, 111, 163, 0.16), transparent 56%),
+    radial-gradient(680px circle at 92% 14%, rgba(169, 149, 255, 0.11), transparent 54%),
+    radial-gradient(840px circle at 76% 92%, rgba(255, 149, 102, 0.07), transparent 56%);
+  --canvas-ambient-secondary: radial-gradient(660px circle at 52% 28%, rgba(255, 200, 225, 0.04), transparent 68%);
+}
+
+/* ---------------------------------------------------------------- Lagoon */
+html.palette-lagoon.light {
+  --background: #eef7f6;
+  --foreground: #10262a;
+  --muted-foreground: #557075;
+  --card: rgba(255, 255, 255, 0.9);
+  --surface-sub: rgba(218, 237, 235, 0.84);
+  --surface-elevated: rgba(250, 254, 253, 0.95);
+  --accent: rgba(206, 232, 229, 0.9);
+  --border: rgba(16, 70, 74, 0.1);
+  --primary: #0e9384;
+  --primary-foreground: #ffffff;
+  --glass-primary-gradient: linear-gradient(180deg, #17a898 0%, #0e9384 58%, #0b7d70 100%);
+  --macro-calories: #0e9384;
+  --macro-protein: #f0644b;
+  --macro-carbs: #3e7bea;
+  --macro-fat: #d99a00;
+  --macro-fiber: #9b6bd8;
+  --neutral-over: #6b8487;
+  --canvas-ambient:
+    radial-gradient(760px circle at 10% 2%, rgba(120, 210, 200, 0.34), transparent 56%),
+    radial-gradient(680px circle at 92% 12%, rgba(255, 185, 165, 0.26), transparent 54%),
+    radial-gradient(760px circle at 78% 92%, rgba(140, 190, 240, 0.22), transparent 58%);
+  --canvas-ambient-secondary: radial-gradient(680px circle at 50% 30%, rgba(255, 255, 255, 0.6), transparent 70%);
+}
+html.palette-lagoon.dark {
+  --background: #0f1c1e;
+  --foreground: #eaf6f5;
+  --muted-foreground: #93b5b6;
+  --card: rgba(22, 40, 43, 0.84);
+  --surface-sub: rgba(12, 25, 27, 0.8);
+  --surface-elevated: rgba(18, 34, 37, 0.92);
+  --accent: rgba(32, 56, 60, 0.85);
+  --border: rgba(190, 240, 235, 0.09);
+  --primary: #3dd6c3;
+  --primary-foreground: #052522;
+  --glass-primary-gradient: linear-gradient(180deg, #62e2d2 0%, #3dd6c3 58%, #2cbfad 100%);
+  --macro-calories: #3dd6c3;
+  --macro-protein: #ff8a73;
+  --macro-carbs: #7aa8ff;
+  --macro-fat: #ffd15c;
+  --macro-fiber: #b39cff;
+  --neutral-over: #86a5a7;
+  --canvas-ambient:
+    radial-gradient(760px circle at 10% 2%, rgba(61, 214, 195, 0.15), transparent 56%),
+    radial-gradient(680px circle at 92% 14%, rgba(255, 138, 115, 0.08), transparent 54%),
+    radial-gradient(840px circle at 76% 92%, rgba(122, 168, 255, 0.08), transparent 56%);
+  --canvas-ambient-secondary: radial-gradient(660px circle at 52% 28%, rgba(200, 255, 250, 0.04), transparent 68%);
+}

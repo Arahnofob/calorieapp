@@ -1119,7 +1119,7 @@ function FoodSearchContent({
                       }}
                       className={`tactile-press py-1.5 px-2.5 rounded-lg text-xs font-semibold transition-colors ${
                         isActive
-                          ? 'bg-foreground text-background shadow-xs'
+                          ? 'bg-primary text-primary-foreground shadow-xs'
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >

@@ -1,4 +1,4 @@
-# Setting up Calorie App
+# Setting up Forkcast
 
 This guide gets the app running on the internet for free and onto both iPhones.
 It takes about 30 minutes. You will create three accounts, copy a few keys into
@@ -61,7 +61,7 @@ Keep both values in a note for Step 3.
 
    | Name | Value |
    |---|---|
-   | `NEXT_PUBLIC_APP_NAME` | Name under the home-screen icon (default `Calorie App`) |
+   | `NEXT_PUBLIC_APP_NAME` | Name under the home-screen icon (default `Forkcast`) |
    | `ANTHROPIC_MODEL` | `claude-opus-5-5` for more accurate (but pricier, ~2–4¢) photo estimates. Default is `claude-haiku-5-5`. |
    | `USDA_API_KEY` | A free key from <https://fdc.nal.usda.gov/api-key-signup.html> for more online food search results |
    | `HOUSEHOLD_TIMEZONE` | Default `America/Toronto`; e.g. `America/Vancouver` |

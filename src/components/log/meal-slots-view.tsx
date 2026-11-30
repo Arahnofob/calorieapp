@@ -502,7 +502,7 @@ export function MealSlotsView() {
                 aria-pressed={isSelectMode}
                 className={`touch-target tactile-press flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${
                   isSelectMode
-                    ? 'bg-foreground text-background shadow-xs'
+                    ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'bg-surface-sub hover:bg-surface-elevated text-foreground'
                 }`}
               >
@@ -552,7 +552,7 @@ export function MealSlotsView() {
                 type="button"
                 onClick={() => openSheet('search')}
                 aria-label="Add food"
-                className="touch-target tactile-press flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-sub hover:bg-foreground hover:text-background text-xs font-semibold text-foreground"
+                className="touch-target tactile-press flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-sub hover:bg-primary hover:text-primary-foreground text-xs font-semibold text-foreground"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Add</span>
@@ -827,7 +827,7 @@ export function MealSlotsView() {
               <button
                 type="button"
                 onClick={() => openSheet('search')}
-                className="touch-target tactile-press inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90"
+                className="touch-target tactile-press inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Log Food</span>
@@ -880,7 +880,7 @@ export function MealSlotsView() {
                   <button
                     type="button"
                     onClick={() => void handleCopySelectedToDate()}
-                    className="touch-target tactile-press px-3 py-1.5 rounded-full bg-foreground text-background text-[11px] font-semibold hover:opacity-90 tabular-nums shrink-0"
+                    className="touch-target tactile-press px-3 py-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold hover:opacity-90 tabular-nums shrink-0"
                   >
                     Confirm Copy ({activeSelectedEntries.length})
                   </button>
@@ -893,7 +893,7 @@ export function MealSlotsView() {
                 type="button"
                 onClick={() => void handleOpenSaveAsRecipe()}
                 disabled={isPreparingRecipe}
-                className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+                className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50"
               >
                 <ChefHat className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Save as Recipe</span>

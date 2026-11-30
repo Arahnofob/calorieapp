@@ -466,7 +466,7 @@ function QuickAddContent({ date, mealSlot, onClose }: QuickAddContentProps) {
           <button
             type="submit"
             disabled={isSaving}
-            className="tactile-press w-full py-2.5 px-4 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
+            className="tactile-press w-full py-2.5 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
           >
             <Zap className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{confirmHighCalories ? 'Confirm & Log' : 'Log Quick Add'}</span>

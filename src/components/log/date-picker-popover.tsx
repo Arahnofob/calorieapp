@@ -310,7 +310,7 @@ export function DatePickerPopover({
                     aria-label={`${iso} (${fullDate})${hasLogs ? ', has logged entries' : ''}`}
                     className={`tactile-press min-h-[38px] rounded-xl flex flex-col items-center justify-center py-1 text-xs tabular-nums transition-colors ${
                       isSelected
-                        ? 'bg-foreground text-background font-bold shadow-xs'
+                        ? 'bg-primary text-primary-foreground font-bold shadow-xs'
                         : isToday
                           ? 'bg-surface-sub ring-1 ring-[var(--macro-calories)]/60 text-foreground font-semibold hover:bg-card'
                           : 'text-foreground/90 hover:bg-surface-sub font-medium'
@@ -346,7 +346,7 @@ export function DatePickerPopover({
               <button
                 type="button"
                 onClick={handleJumpToday}
-                className="tactile-press inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-sub hover:bg-foreground hover:text-background text-[11px] font-semibold text-foreground transition-colors"
+                className="tactile-press inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-sub hover:bg-primary hover:text-primary-foreground text-[11px] font-semibold text-foreground transition-colors"
               >
                 <RotateCcw className="w-3 h-3" aria-hidden="true" />
                 <span>Today</span>

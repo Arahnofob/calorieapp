@@ -709,7 +709,7 @@ function EditLogEntryContent({
                       aria-pressed={isActive}
                       className={`tactile-press px-2.5 py-1 text-[11px] font-semibold rounded-full border ${
                         isActive
-                          ? 'bg-foreground text-background border-foreground shadow-xs'
+                          ? 'bg-primary text-primary-foreground border-primary shadow-xs'
                           : 'bg-card text-muted-foreground border-border hover:text-foreground'
                       }`}
                     >
@@ -758,7 +758,7 @@ function EditLogEntryContent({
                         onClick={() => handlePresetClick(preset, metricUnit)}
                         className={`tactile-press px-2.5 py-1 text-[11px] font-semibold rounded-full ${
                           amount === String(preset) && unit === metricUnit
-                            ? 'bg-foreground text-background shadow-xs'
+                            ? 'bg-primary text-primary-foreground shadow-xs'
                             : 'bg-card text-muted-foreground hover:text-foreground'
                         }`}
                       >
@@ -778,7 +778,7 @@ function EditLogEntryContent({
                           onClick={() => handlePresetClick(preset, presetUnit)}
                           className={`tactile-press px-2.5 py-1 text-[11px] font-semibold rounded-full ${
                             parsedAmount === preset
-                              ? 'bg-foreground text-background shadow-xs'
+                              ? 'bg-primary text-primary-foreground shadow-xs'
                               : 'bg-card text-muted-foreground hover:text-foreground'
                           }`}
                         >
@@ -856,7 +856,7 @@ function EditLogEntryContent({
                   onChange={(e) => handleToggleDirectMacroEdit(e.target.checked)}
                   className="sr-only peer"
                 />
-                <span className="w-10 h-6 rounded-full bg-card border border-border peer-checked:bg-foreground transition-colors" />
+                <span className="w-10 h-6 rounded-full bg-card border border-border peer-checked:bg-primary transition-colors" />
                 <span className="absolute left-1 top-1 w-4 h-4 rounded-full bg-muted-foreground peer-checked:translate-x-4 peer-checked:bg-background transition-transform" />
               </span>
             </label>
@@ -1044,7 +1044,7 @@ function EditLogEntryContent({
           <button
             type="submit"
             disabled={isSaving}
-            className="tactile-press w-full py-2.5 px-4 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
+            className="tactile-press w-full py-2.5 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
           >
             <Check className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Save Changes</span>

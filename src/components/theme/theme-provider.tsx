@@ -1,6 +1,14 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import {
+  DEFAULT_PALETTE,
+  isPaletteId,
+  PALETTE_STORAGE_KEY,
+  PALETTES,
+  paletteClass,
+  type PaletteId,
+} from "./palettes";
 
 export type Theme = "dark" | "light" | "system";
 export type ResolvedTheme = "dark" | "light";
@@ -9,10 +17,12 @@ interface ThemeContextType {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   resolvedTheme: ResolvedTheme;
+  palette: PaletteId;
+  setPalette: (palette: PaletteId) => void;
 }
 
 const STORAGE_KEY = "opencalory-theme";
-const DEFAULT_THEME: Theme = "dark";
+const DEFAULT_THEME: Theme = "system";
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
@@ -55,8 +65,38 @@ function applyThemeClass(resolved: ResolvedTheme, animate = false) {
   root.classList.remove("light", "dark");
   root.classList.add(resolved);
 
-  // Sync iOS Safari status-bar / bottom-bar tint with the active in-app theme
-  const themeColor = resolved === "light" ? "#f2f4f8" : "#1e2229";
+  syncThemeColorMeta(resolved);
+}
+
+function readSavedPalette(): PaletteId {
+  try {
+    const saved = localStorage.getItem(PALETTE_STORAGE_KEY);
+    if (isPaletteId(saved)) return saved;
+  } catch {
+    // localStorage unavailable
+  }
+  return DEFAULT_PALETTE;
+}
+
+function applyPaletteClass(palette: PaletteId) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  for (const option of PALETTES) {
+    const cls = paletteClass(option.id);
+    if (cls) root.classList.remove(cls);
+  }
+  const cls = paletteClass(palette);
+  if (cls) root.classList.add(cls);
+  syncThemeColorMeta(root.classList.contains("light") ? "light" : "dark");
+}
+
+/** Tints the iOS Safari status bar / home-screen app chrome with the palette background. */
+function syncThemeColorMeta(resolved: ResolvedTheme) {
+  if (typeof document === "undefined") return;
+  const computed = getComputedStyle(document.documentElement)
+    .getPropertyValue("--background")
+    .trim();
+  const themeColor = computed || (resolved === "light" ? "#f2f4f8" : "#1e2229");
   const existing = document.querySelectorAll('meta[name="theme-color"]');
   if (existing.length > 0) {
     existing.forEach((meta) => {
@@ -80,6 +120,27 @@ export function ThemeProvider({
   storageKey?: string;
 }) {
   const [theme, setThemeState] = useState<Theme>(defaultTheme);
+  // The palette only drives the <html> class (set pre-paint by the boot script) and
+  // the picker, which renders client-side, so reading storage up front is safe.
+  const [palette, setPaletteState] = useState<PaletteId>(() =>
+    typeof window === "undefined" ? DEFAULT_PALETTE : readSavedPalette()
+  );
+
+  useEffect(() => {
+    applyPaletteClass(palette);
+  }, [palette]);
+
+  const setPalette = (next: PaletteId) => {
+    try {
+      localStorage.setItem(PALETTE_STORAGE_KEY, next);
+    } catch {
+      // localStorage unavailable
+    }
+    const root = document.documentElement;
+    root.classList.add("theme-transitioning");
+    setPaletteState(next);
+    setTimeout(() => root.classList.remove("theme-transitioning"), 460);
+  };
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
     defaultTheme === "light" ? "light" : "dark"
   );
@@ -140,7 +201,7 @@ export function ThemeProvider({
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, resolvedTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, resolvedTheme, palette, setPalette }}>
       {children}
     </ThemeContext.Provider>
   );

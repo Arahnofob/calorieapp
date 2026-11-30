@@ -263,7 +263,7 @@ export default function TrendsPage() {
             <button
               type="button"
               onClick={openNewWeighIn}
-              className="touch-target tactile-press inline-flex items-center gap-1 px-3.5 min-h-[44px] sm:min-h-[36px] py-2 sm:py-1.5 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90 shrink-0"
+              className="touch-target tactile-press inline-flex items-center gap-1 px-3.5 min-h-[44px] sm:min-h-[36px] py-2 sm:py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 shrink-0"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Weigh In</span>

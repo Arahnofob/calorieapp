@@ -129,7 +129,7 @@ export function WeeklyCheckInCard({
             type="button"
             disabled={isBusy}
             onClick={() => void handleAccept()}
-            className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+            className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50"
           >
             <Check className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Accept</span>

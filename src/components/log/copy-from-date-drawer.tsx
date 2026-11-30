@@ -231,7 +231,7 @@ function CopyFromDateContent({
                     }}
                     className={`tactile-press px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
                       active
-                        ? 'bg-foreground text-background shadow-xs'
+                        ? 'bg-primary text-primary-foreground shadow-xs'
                         : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
                     }`}
                   >
@@ -359,7 +359,7 @@ function CopyFromDateContent({
             type="button"
             onClick={() => void runCopy(selectedIds)}
             disabled={isCopying || selectedIds.length === 0}
-            className="touch-target tactile-press inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-foreground hover:opacity-90 disabled:opacity-45 text-background text-xs font-semibold shadow-xs tabular-nums"
+            className="touch-target tactile-press inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-primary hover:opacity-90 disabled:opacity-45 text-primary-foreground text-xs font-semibold shadow-xs tabular-nums"
           >
             <Check className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Copy Selected ({selectedIds.length})</span>

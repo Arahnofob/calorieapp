@@ -435,6 +435,29 @@ function EditLogEntryContent({
   };
 
   const handleAmountChange = (val: string) => {
+    // With macros typed in directly (quick add), changing the amount scales
+    // them, so "1 chocolate bar → 2" doubles the calories instead of being ignored.
+    if (directMacroEdit) {
+      const prevAmount = parseFloat(amount);
+      const nextAmount = parseFloat(val);
+      if (Number.isFinite(prevAmount) && prevAmount > 0 && Number.isFinite(nextAmount) && nextAmount > 0) {
+        const factor = nextAmount / prevAmount;
+        const scale = (raw: string) => String(round2(parseNonNegative(raw) * factor));
+        setDirectCalories(String(Math.round(parseNonNegative(directCalories) * factor)));
+        setDirectProtein(scale(directProtein));
+        setDirectCarbs(scale(directCarbs));
+        setDirectFat(scale(directFat));
+        setDirectFiber(scale(directFiber));
+        const anchor = macroRatioAnchorRef.current;
+        macroRatioAnchorRef.current = {
+          calories: Math.round(anchor.calories * factor),
+          protein: round2(anchor.protein * factor),
+          carbs: round2(anchor.carbs * factor),
+          fat: round2(anchor.fat * factor),
+          fiber: round2(anchor.fiber * factor),
+        };
+      }
+    }
     setAmount(val);
     setHasPortionChanged(true);
 

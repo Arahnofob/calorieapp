@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Sparkles,
@@ -723,7 +724,8 @@ export function CustomFoodModal({
     }
   };
 
-  return (
+  // Rendered at the body so the bottom nav (and any transformed page) can't cover it.
+  const modal = (
     <div
       role="dialog"
       aria-modal="true"
@@ -1445,4 +1447,5 @@ export function CustomFoodModal({
       </div>
     </div>
   );
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }

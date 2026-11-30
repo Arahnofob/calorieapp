@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { createPortal } from 'react-dom';
 import {
   Download,
   Upload,
@@ -414,7 +415,9 @@ export function BackupPanel({ className }: BackupPanelProps) {
         </div>
       )}
       {/* Replace Confirmation Modal */}
-      {pendingReplaceFile && (
+      {pendingReplaceFile &&
+        typeof document !== 'undefined' &&
+        createPortal(
         <div
           role="dialog"
           aria-modal="true"
@@ -493,8 +496,9 @@ export function BackupPanel({ className }: BackupPanelProps) {
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </section>
   );
 }

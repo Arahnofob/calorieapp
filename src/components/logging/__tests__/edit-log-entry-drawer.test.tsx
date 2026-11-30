@@ -380,6 +380,36 @@ describe('EditLogEntryDrawer & Notes Display', () => {
     });
   });
 
+  it('scales quick-add macros when the portion amount changes (1 bar -> 2 bars)', async () => {
+    const entry = makeEntry({
+      id: 'e-qa-2',
+      foodId: 'quick-add-2',
+      name: 'Chocolate bar',
+      source: 'quick_add',
+      amount: 1,
+      unit: 'serving',
+      calories: 240,
+      protein: 3,
+      carbs: 26,
+      fat: 13,
+      fiber: 1,
+    });
+    await db.foodLogs.put(entry);
+
+    render(<EditLogEntryDrawer entry={entry} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/portion amount/i), { target: { value: '2' } });
+    expect(screen.getByLabelText(/calories/i)).toHaveValue(480);
+
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await waitFor(async () => {
+      const saved = await db.foodLogs.get('e-qa-2');
+      expect(saved?.amount).toBe(2);
+      expect(saved?.nutritionSnapshot.calories).toBe(480);
+      expect(saved?.nutritionSnapshot.protein).toBe(6);
+      expect(saved?.nutritionSnapshot.fat).toBe(26);
+    });
+  });
+
   it('recalculates calories when editing macros and proportionally scales macros when editing calories (including clear & retype)', async () => {
     const entry = makeEntry({
       id: 'e-bidir',

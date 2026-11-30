@@ -33,18 +33,19 @@ module.exports = async function part2({ browser, page, errA }) {
     await page.getByRole('button', { name: /New Recipe/ }).first().click();
     await page.getByPlaceholder(/Recipe title/).fill('Borscht');
     const ing = async (n, g, kcal) => {
-      await page.getByPlaceholder(/Ingredient name/).fill(n);
-      const dlg = page.locator('[role=dialog]').last();
-      await dlg.getByPlaceholder(/^Weight|e\.g\. 100|Grams/).first().fill(String(g)).catch(() => {});
-      await dlg.getByLabel(/Weight \(g\)|Grams/).first().fill(String(g)).catch(() => {});
-      await dlg.getByLabel(/^Calories|kcal/i).first().fill(String(kcal)).catch(() => {});
+      await page.getByLabel('Ingredient name', { exact: true }).fill(n);
+      await page.getByLabel('Ingredient weight (g)').fill(String(g));
+      await page.getByLabel('Ingredient calories (kcal)').fill(String(kcal));
       await page.getByRole('button', { name: /^Add Ingredient$/ }).click();
     };
-    await ing('Beet', 300, 43);
-    await ing('Potato', 300, 77);
+    await ing('Beet', 300, 129);
+    await ing('Potato', 300, 231);
     await page.getByRole('button', { name: /^Save Recipe$/ }).click();
     await page.waitForTimeout(800);
     await page.getByText('Borscht').first().waitFor();
+    // 300 g beet at 129 kcal + 300 g potato at 231 kcal = 360 kcal per serving.
+    const recipesText = await text(page.locator('body'));
+    assert(/360\s*kcal/.test(recipesText), 'recipe kcal wrong: ' + recipesText.slice(0, 300));
     await page.getByRole('button', { name: /^Log Borscht$|^Log$/ }).first().click();
     await page.getByRole('button', { name: /^Log Recipe$/ }).click();
     await page.waitForTimeout(800);
@@ -53,10 +54,11 @@ module.exports = async function part2({ browser, page, errA }) {
   });
   await check(A, 'create a custom food and find it in search', page, async () => {
     await nav('Recipes');
-    await page.getByRole('button', { name: /Create Custom Food/ }).first().click();
+    await page.getByRole('tab', { name: /^Custom Foods/ }).click();
+    await page.getByRole('button', { name: /Create Custom Food|New Custom Food|New Food/ }).first().click();
     await page.getByPlaceholder(/Homemade Granola, Whey Isolate/).fill('Grandma syrnyky');
-    await page.getByLabel(/^Calories \(kcal\)/).last().fill('220');
-    await page.getByLabel(/^Protein \(g\)/).last().fill('14');
+    await page.locator('#custom-food-calories').fill('220');
+    await page.locator('#custom-food-protein').fill('14');
     await page.getByRole('button', { name: /^Save Food$/ }).click();
     await page.waitForTimeout(800);
     await nav('Today');

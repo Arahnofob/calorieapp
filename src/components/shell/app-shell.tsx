@@ -269,7 +269,8 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
     async function initData() {
       if (isCloudSyncEnabled()) {
         await syncWithCentralDb(db).catch((err) => {
-          console.error("Central DB sync warning:", err);
+          // Expected while offline; the next sync retries.
+          console.warn("Central DB sync warning:", err);
         });
       }
       if (!cancelled) {

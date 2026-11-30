@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AlertCircle, Calendar, Check, CopyPlus, X } from 'lucide-react';
@@ -371,9 +372,11 @@ function CopyFromDateContent({
 }
 
 export function CopyFromDateDrawer({ open, targetDate, onClose }: CopyFromDateDrawerProps) {
-  return (
+  const drawer = (
     <AnimatePresence>
       {open && <CopyFromDateContent key={targetDate} targetDate={targetDate} onClose={onClose} />}
     </AnimatePresence>
   );
+  // Rendered at the body so the bottom nav (and any transformed page) can't cover it.
+  return typeof document !== 'undefined' ? createPortal(drawer, document.body) : drawer;
 }

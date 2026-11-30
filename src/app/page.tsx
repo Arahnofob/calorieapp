@@ -52,8 +52,13 @@ export default function HomePage() {
     () => db.foodLogs.where('date').between(windowStart, windowEnd, true, true).toArray(),
     [windowStart, windowEnd]
   );
-  const storedGoals = useLiveQuery(() => db.userGoals.get('active'), []);
+  // null = no saved goals yet; undefined = still loading from IndexedDB.
+  const storedGoals = useLiveQuery(async () => (await db.userGoals.get('active')) ?? null, []);
   const goals = storedGoals ?? FALLBACK_GOALS;
+  // Keep the numbers hidden for the first few hundred ms instead of flashing
+  // "0 kcal / 2,000" before the real data loads.
+  const loading = logs === undefined || storedGoals === undefined;
+  const hideWhileLoading = loading ? 'invisible' : undefined;
 
   const showUndoToast = useLoggerStore((s) => s.showUndoToast);
   const yesterdayIso = addDaysIso(activeDate, -1);
@@ -102,7 +107,7 @@ export default function HomePage() {
           <TodayHeader activeDate={activeDate} todayIso={todayIso} onSelectDate={selectDate} />
         </StaggerItem>
 
-        <StaggerItem>
+        <StaggerItem className={hideWhileLoading}>
           <WeekStrip
             activeDate={activeDate}
             todayIso={todayIso}
@@ -113,11 +118,11 @@ export default function HomePage() {
           />
         </StaggerItem>
 
-        <StaggerItem>
+        <StaggerItem className={hideWhileLoading}>
           <CaloriesCard consumed={summary.calories.consumed} target={summary.calories.target} />
         </StaggerItem>
 
-        <StaggerItem>
+        <StaggerItem className={hideWhileLoading}>
           <MacrosCard
             carbs={{ consumed: summary.carbs.consumed, target: summary.carbs.target }}
             fat={{ consumed: summary.fat.consumed, target: summary.fat.target }}
@@ -147,7 +152,7 @@ export default function HomePage() {
         </StaggerItem>
 
         {MEAL_SLOTS.map((slot) => (
-          <StaggerItem key={slot.id}>
+          <StaggerItem key={slot.id} className={hideWhileLoading}>
             <MealCard
               slot={slot.id}
               label={slot.label}
@@ -160,7 +165,7 @@ export default function HomePage() {
           </StaggerItem>
         ))}
 
-        {summary.calories.target - summary.calories.consumed > 150 && (
+        {!loading && summary.calories.target - summary.calories.consumed > 150 && (
           <StaggerItem>
             <button
               type="button"

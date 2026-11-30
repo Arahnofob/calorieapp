@@ -17,7 +17,13 @@ async function check(area, name, page, fn) {
     record(area, name, true, typeof detail === 'string' ? detail : '');
   } catch (e) {
     record(area, name, false, String(e.message || e).split('\n')[0]);
-    if (page) await page.screenshot({ path: `${OUT}/fail-${area}-${name}.png`.replace(/[^\w./-]+/g, '_') }).catch(() => {});
+    if (page) {
+      await page.screenshot({ path: `${OUT}/fail-${area}-${name}.png`.replace(/[^\w./-]+/g, '_') }).catch(() => {});
+      // Start the next check from a clean Today screen so one failure doesn't cascade.
+      await page.keyboard.press('Escape').catch(() => {});
+      await page.goto(BASE + '/').catch(() => {});
+      await page.getByTestId('calories-card').waitFor({ timeout: 10000 }).catch(() => {});
+    }
   }
 }
 

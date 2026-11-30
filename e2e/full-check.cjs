@@ -66,15 +66,15 @@ const PHOTO = process.env.E2E_PHOTO || path.join(__dirname, 'plate.jpg');
     const t = await text(page.getByTestId('meal-breakfast'));
     assert(/oat/i.test(t), 'oatmeal not logged: ' + t);
   });
-  await check(A, 'barcode (Catelli spaghetti) → Log to Lunch', page, async () => {
+  await check(A, 'barcode (Nutella) → Log to Lunch', page, async () => {
     await page.getByTestId('meal-lunch-log').click();
     await page.getByRole('button', { name: /Barcode Scan/ }).first().click();
-    await page.getByPlaceholder(/Enter barcode digits/).fill('0064200116435');
+    await page.getByPlaceholder(/Enter barcode digits/).fill('3017620422003');
     await page.getByRole('button', { name: /^Look Up$/ }).click();
     await page.getByRole('button', { name: /^Log Food$/ }).click({ timeout: 15000 });
     await page.waitForTimeout(800);
     const t = await text(page.getByTestId('meal-lunch'));
-    assert(/spaghetti/i.test(t) && !/ 0 kcal/.test(t), 'lunch: ' + t);
+    assert(/nutella/i.test(t) && !/ 0 kcal/.test(t), 'lunch: ' + t);
   });
   await check(A, 'barcode without nutrition → label photo fills it → Save & Log', page, async () => {
     await page.getByTestId('meal-lunch-log').click();
@@ -103,8 +103,8 @@ const PHOTO = process.env.E2E_PHOTO || path.join(__dirname, 'plate.jpg');
     await name.fill('Homemade granola bar');
     const nums = page.locator('[role=dialog] input[inputmode=decimal], [role=dialog] input[type=number]');
     // calories, protein fields: fill by label
-    await page.getByLabel(/Calories \(kcal\)/).last().fill('180');
-    await page.getByLabel(/Protein \(g\)/).last().fill('5');
+    await page.locator('#calories').fill('180');
+    await page.locator('#protein').fill('5');
     await page.getByRole('button', { name: /Save & Log/ }).click();
     await page.waitForTimeout(1200);
     const t = await text(page.getByTestId('meal-snacks'));

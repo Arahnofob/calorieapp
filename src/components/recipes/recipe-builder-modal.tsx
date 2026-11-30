@@ -973,6 +973,7 @@ export function RecipeBuilderModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input
                 type="text"
+                aria-label="Ingredient name"
                 placeholder="Ingredient name (e.g. Olive Oil)"
                 value={manualName}
                 onChange={(e) => setManualName(e.target.value)}
@@ -980,6 +981,7 @@ export function RecipeBuilderModal({
               />
               <input
                 type="number"
+                aria-label="Ingredient weight (g)"
                 placeholder="Weight (g)"
                 value={manualGrams}
                 onChange={(e) => setManualGrams(e.target.value)}
@@ -989,6 +991,7 @@ export function RecipeBuilderModal({
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               <input
                 type="number"
+                aria-label="Ingredient calories (kcal)"
                 placeholder="Calories"
                 value={manualCals}
                 onChange={(e) => setManualCals(e.target.value)}
@@ -996,6 +999,7 @@ export function RecipeBuilderModal({
               />
               <input
                 type="number"
+                aria-label="Ingredient protein (g)"
                 placeholder="Protein"
                 value={manualProtein}
                 onChange={(e) => setManualProtein(e.target.value)}
@@ -1003,6 +1007,7 @@ export function RecipeBuilderModal({
               />
               <input
                 type="number"
+                aria-label="Ingredient carbs (g)"
                 placeholder="Carbs"
                 value={manualCarbs}
                 onChange={(e) => setManualCarbs(e.target.value)}
@@ -1010,6 +1015,7 @@ export function RecipeBuilderModal({
               />
               <input
                 type="number"
+                aria-label="Ingredient fat (g)"
                 placeholder="Fat"
                 value={manualFat}
                 onChange={(e) => setManualFat(e.target.value)}

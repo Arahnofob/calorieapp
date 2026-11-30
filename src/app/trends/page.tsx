@@ -240,7 +240,7 @@ export default function TrendsPage() {
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Trends
+              Progress
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
               Weight trend, observed expenditure &amp; multi-day nutrition

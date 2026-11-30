@@ -43,7 +43,7 @@ describe('ThemeProvider', () => {
     expect(document.documentElement.classList.contains(resolved as string)).toBe(true);
   });
 
-  it('defaults to the Citrus palette and switches palettes on documentElement', () => {
+  it('defaults to the Sky palette and switches palettes on documentElement', () => {
     function PaletteConsumer() {
       const { palette, setPalette } = useTheme();
       return (
@@ -59,14 +59,14 @@ describe('ThemeProvider', () => {
         <PaletteConsumer />
       </ThemeProvider>
     );
-    expect(screen.getByTestId('palette')).toHaveTextContent('citrus');
-    expect(document.documentElement.classList.contains('palette-citrus')).toBe(true);
+    expect(screen.getByTestId('palette')).toHaveTextContent('sky');
+    expect(document.documentElement.classList.contains('palette-sky')).toBe(true);
 
     act(() => {
       fireEvent.click(screen.getByText('Fresh'));
     });
     expect(document.documentElement.classList.contains('palette-fresh')).toBe(true);
-    expect(document.documentElement.classList.contains('palette-citrus')).toBe(false);
+    expect(document.documentElement.classList.contains('palette-sky')).toBe(false);
     expect(localStorage.getItem('calorie-palette')).toBe('fresh');
 
     act(() => {
@@ -124,7 +124,7 @@ describe('ThemeProvider', () => {
 
     // 2. Verify BottomNav uses semantic tokens
     const bottomNav = screen.getByTestId('bottom-nav');
-    expect(bottomNav.className).toContain('bg-surface-card');
+    expect(bottomNav.className).toContain('bg-surface-elevated');
     expect(bottomNav.className).toContain('border-border');
     expect(bottomNav.className).not.toMatch(/#1[26B][0-9A-Fa-f]{4}/);
 

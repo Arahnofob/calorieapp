@@ -9,6 +9,7 @@ import type {
   BodyMeasurementEntry,
 } from '@/types/nutrition';
 import type { TransitionDirection } from '@/lib/motion';
+import { mealSlotForTime } from '@/lib/meals/meals';
 
 export type LogSheetType =
   | 'ai-scan'
@@ -56,6 +57,11 @@ export interface LoggerState {
   isCommandPaletteOpen: boolean;
   syncAuthLocked: boolean;
   openSheet: (sheet: LogSheetType, mealSlot?: string) => void;
+  /** The + menu: open/closed, and which meal it logs to (null = by time of day). */
+  isDockOpen: boolean;
+  dockMealSlot: string | null;
+  openDock: (mealSlot?: string | null) => void;
+  closeDock: () => void;
   closeSheet: () => void;
   setSearchInitialQuery: (query: string) => void;
   setActiveDate: (date: string) => void;
@@ -121,8 +127,17 @@ export const useLoggerStore = create<LoggerState>((set) => ({
   openSheet: (sheet, mealSlot) =>
     set((state) => ({
       activeSheet: sheet,
-      activeMealSlot: mealSlot ?? (state.activeMealSlot || 'log'),
+      // Log to the meal that was picked, else to the meal that fits the time of day.
+      activeMealSlot:
+        mealSlot ??
+        state.dockMealSlot ??
+        (state.activeMealSlot && state.activeMealSlot !== 'log' ? state.activeMealSlot : mealSlotForTime()),
+      dockMealSlot: null,
     })),
+  isDockOpen: false,
+  dockMealSlot: null,
+  openDock: (mealSlot = null) => set({ isDockOpen: true, dockMealSlot: mealSlot }),
+  closeDock: () => set({ isDockOpen: false, dockMealSlot: null }),
   closeSheet: () =>
     set({
       activeSheet: null,

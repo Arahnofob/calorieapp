@@ -180,11 +180,11 @@ describe('Task 6: Calendar Date Picker, Copy From Date & Multi-Select Save as Re
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    it('wires DatePickerPopover onto header date triggers in both HomePage (/) and LogPage (/log) while keeping Prev/Next day buttons', async () => {
+    it('wires DatePickerPopover onto the Today title (/) and the LogPage date (/log)', async () => {
       await db.foodLogs.put(makeEntry('nov-08', '2026-11-08', 'Yogurt'));
 
       const { unmount } = render(<HomePage />);
-      const homeTrigger = screen.getByRole('button', { name: /november 20/i });
+      const homeTrigger = screen.getByTestId('today-title');
       fireEvent.click(homeTrigger);
 
       const homeDialog = await screen.findByRole('dialog');
@@ -193,8 +193,6 @@ describe('Task 6: Calendar Date Picker, Copy From Date & Multi-Select Save as Re
       });
       fireEvent.click(within(homeDialog).getByRole('button', { name: /2026-11-08/i }));
       expect(useLoggerStore.getState().activeDate).toBe('2026-11-08');
-      expect(screen.getByRole('button', { name: /previous day/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /next day/i })).toBeInTheDocument();
       unmount();
 
       useLoggerStore.setState({ activeDate: '2026-11-20' });

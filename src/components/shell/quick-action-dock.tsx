@@ -1,5 +1,8 @@
 "use client";
 
+import { useLoggerStore } from "@/stores/logger-store";
+import { MEAL_SLOTS, isMealSlotId } from "@/lib/meals/meals";
+import { tr } from "@/lib/i18n";
 import React, { useEffect, useRef } from "react";
 import { motion } from "motion/react";
 import {
@@ -122,6 +125,8 @@ export function QuickActionDock({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, onClose]);
 
+  const dockMealSlot = useLoggerStore((st) => st.dockMealSlot);
+
   return (
     <MotionModalOverlay
       open={open}
@@ -138,9 +143,13 @@ export function QuickActionDock({
       />
       {/* Header */}
       <div className="flex items-center justify-between pb-3.5 sm:pb-4 border-b border-border">
-        <h2 className="text-sm font-semibold tracking-tight text-foreground">
-          Log Food &amp; Nutrients
-        </h2>
+        <div className="min-w-0">
+          <h2 className="text-base font-bold tracking-tight text-foreground">
+            {dockMealSlot && isMealSlotId(dockMealSlot)
+              ? `${tr('Log to')} ${tr(MEAL_SLOTS.find((m) => m.id === dockMealSlot)?.label ?? '')}`
+              : tr('Log Food & Nutrients')}
+          </h2>
+        </div>
         <button
           type="button"
           onClick={onClose}

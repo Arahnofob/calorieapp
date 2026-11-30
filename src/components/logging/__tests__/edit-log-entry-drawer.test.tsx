@@ -499,7 +499,7 @@ describe('EditLogEntryDrawer & Notes Display', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('wires Edit button and note display on HomePage (/) through AppShell', async () => {
+  it('shows the note on Today and opens the edit sheet when the food is tapped', async () => {
     const entry = makeEntry({
       id: 'home-e1',
       date: '2026-11-20',
@@ -518,15 +518,8 @@ describe('EditLogEntryDrawer & Notes Display', () => {
     render(<HomePage />);
 
     const rowTitle = await screen.findByText('Beef Tapa');
-    const rowBtn = rowTitle.closest('button')!;
-    fireEvent.click(rowBtn);
-
-    expect(screen.getByText('Pre-lift meal')).toBeInTheDocument();
-    const editBtn = screen.getByRole('button', { name: /^edit$/i });
-    expect(editBtn).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /log again/i })).toBeInTheDocument();
-
-    fireEvent.click(editBtn);
+    expect(screen.getByText(/Pre-lift meal/)).toBeInTheDocument();
+    fireEvent.click(rowTitle.closest('button')!);
 
     const dialog = await screen.findByTestId('edit-log-entry-drawer');
     expect(dialog).toBeInTheDocument();
@@ -544,7 +537,7 @@ describe('EditLogEntryDrawer & Notes Display', () => {
 
     await waitFor(() => {
       expect(screen.queryByTestId('edit-log-entry-drawer')).not.toBeInTheDocument();
-      expect(screen.getByText('Updated home note')).toBeInTheDocument();
+      expect(screen.getByText(/Updated home note/)).toBeInTheDocument();
     });
 
     // Undo toast in AppShell restores original entry

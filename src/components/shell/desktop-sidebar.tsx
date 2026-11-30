@@ -32,9 +32,9 @@ interface SidebarNavItem {
 }
 
 const SIDEBAR_ITEMS: SidebarNavItem[] = [
-  { label: "Dashboard", href: "/", icon: LayoutGrid },
-  { label: "Food Log", href: "/log", icon: Apple },
-  { label: "Trends", href: "/trends", icon: TrendingUp },
+  { label: "Today", href: "/", icon: LayoutGrid },
+  { label: "Diary", href: "/log", icon: Apple },
+  { label: "Progress", href: "/trends", icon: TrendingUp },
   { label: "Recipes", href: "/recipes", icon: UtensilsCrossed },
   { label: "Settings", href: "/settings", icon: Settings },
 ];

@@ -1,4 +1,4 @@
-export type PaletteId = 'citrus' | 'fresh' | 'berry' | 'lagoon' | 'graphite';
+export type PaletteId = 'sky' | 'citrus' | 'fresh' | 'berry' | 'lagoon' | 'graphite';
 
 export interface PaletteOption {
   id: PaletteId;
@@ -9,10 +9,17 @@ export interface PaletteOption {
   dark: [string, string, string, string];
 }
 
-export const DEFAULT_PALETTE: PaletteId = 'citrus';
+export const DEFAULT_PALETTE: PaletteId = 'sky';
 export const PALETTE_STORAGE_KEY = 'calorie-palette';
 
 export const PALETTES: PaletteOption[] = [
+  {
+    id: 'sky',
+    name: 'Sky',
+    description: 'Clean white cards on a soft blue sky',
+    light: ['#f1f4f9', '#ffffff', '#1f6feb', '#e5484d'],
+    dark: ['#0d1320', '#161e2e', '#4d8dff', '#ff6b70'],
+  },
   {
     id: 'citrus',
     name: 'Citrus',

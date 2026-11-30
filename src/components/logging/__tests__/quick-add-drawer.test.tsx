@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { mealSlotForTime } from '@/lib/meals/meals';
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { db } from '@/lib/db/opencalory-db';
@@ -121,7 +122,8 @@ describe('QuickAddDrawer and Goals Calculator', () => {
 
     store.openSheet('search');
     expect(useLoggerStore.getState().activeSheet).toBe('search');
-    expect(useLoggerStore.getState().activeMealSlot).toBe('log');
+    // Without an explicit meal, food goes to the meal that fits the time of day.
+    expect(useLoggerStore.getState().activeMealSlot).toBe(mealSlotForTime());
 
     store.openSheet('quick-add', 'dinner');
     expect(useLoggerStore.getState().activeSheet).toBe('quick-add');

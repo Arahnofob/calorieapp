@@ -7,6 +7,8 @@
 export const UK_DICTIONARY: Record<string, string> = {
   // ---- Navigation & shell
   Dashboard: 'Головна',
+  Diary: 'Щоденник',
+  Progress: 'Прогрес',
   'Food Log': 'Щоденник',
   Trends: 'Тренди',
   Recipes: 'Рецепти',
@@ -566,6 +568,7 @@ export const UK_DICTIONARY: Record<string, string> = {
   Dark: 'Темна',
   Light: 'Світла',
   System: 'Як на телефоні',
+  'Clean white cards on a soft blue sky': 'Чисті білі картки на ніжно-блакитному тлі',
   'Tangerine and peach, warm and lively': 'Мандарин і персик, тепло й жваво',
   'Basil green on cream, like a farmers market': 'Зелень базиліку на кремовому, як на ринку',
   'Raspberry and blush with a plum night mode': 'Малина й рум’янець, сливова нічна тема',
@@ -758,6 +761,7 @@ export const UK_DICTIONARY: Record<string, string> = {
   'Loading recipes': 'Завантаження рецептів',
   Save: 'Зберегти',
   Delete: 'Видалити',
+  'Delete entry': 'Видалити запис',
   Close: 'Закрити',
   Next: 'Далі',
   Done: 'Готово',
@@ -805,6 +809,18 @@ export const UK_DICTIONARY: Record<string, string> = {
   'Body Measurements': 'Заміри тіла',
   'Measurements · monthly': 'Заміри · щомісяця',
   'Monthly waist, hips & more in cm': 'Щомісяця: талія, стегна та інше в см',
+
+  // ---- Today screen (new)
+  left: 'залишилось',
+  over: 'понад',
+  Meals: 'Прийоми їжі',
+  'View diary': 'Щоденник',
+  Tomorrow: 'Завтра',
+  Streak: 'Серія',
+  'Show left': 'Показати залишок',
+  'Show eaten': 'Показати з’їдене',
+  'Log to': 'Записати до',
+  'Ideas for your remaining': 'Ідеї страв на залишок',
 
   // ---- Guide (new)
   'How to use Forkcast': 'Як користуватися Forkcast',

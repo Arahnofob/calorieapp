@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   StickyNote,
   X,
+  Trash2,
 } from 'lucide-react';
 import { db } from '@/lib/db/opencalory-db';
 import { loadStaples } from '@/lib/foods/staples-search';
@@ -1040,15 +1041,35 @@ function EditLogEntryContent({
             </ShakeOnError>
           )}
 
-          {/* Save Changes */}
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="tactile-press w-full py-2.5 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
-          >
-            <Check className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Save Changes</span>
-          </button>
+          {/* Delete + Save Changes */}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              data-testid="edit-entry-delete"
+              aria-label="Delete entry"
+              onClick={async () => {
+                await db.foodLogs.delete(entry.id);
+                showUndoToast({
+                  message: `Removed ${entry.name}`,
+                  onUndo: async () => {
+                    await db.foodLogs.put(entry);
+                  },
+                });
+                onClose();
+              }}
+              className="tactile-press px-4 py-2.5 rounded-full border border-border text-muted-foreground hover:text-foreground flex items-center justify-center"
+            >
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="tactile-press flex-1 py-2.5 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
+            >
+              <Check className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Save Changes</span>
+            </button>
+          </div>
         </form>
       </motion.div>
     </motion.div>

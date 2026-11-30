@@ -158,11 +158,12 @@ function SyncAuthModal() {
 }
 
 export function AppShell({ children, onQuickAction }: AppShellProps) {
-  const [isDockOpen, setIsDockOpen] = useState(false);
+  const isDockOpen = useLoggerStore((s) => s.isDockOpen);
+  const openDock = useLoggerStore((s) => s.openDock);
+  const closeDock = useLoggerStore((s) => s.closeDock);
   const pathname = usePathname() ?? "/";
   const { direction: routeDirection } = useRouteDirection();
-  const hasQuickSearchBar =
-    pathname === "/" || pathname === "/log" || pathname.startsWith("/log/");
+  const hasQuickSearchBar = false;
   const activeSheet = useLoggerStore((s) => s.activeSheet);
   const openSheet = useLoggerStore((s) => s.openSheet);
   const closeSheet = useLoggerStore((s) => s.closeSheet);
@@ -280,8 +281,8 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
 
   const handleAction = (action: QuickActionType) => {
     triggerHaptic(8);
-    setIsDockOpen(false);
     openSheet(action);
+    closeDock();
     onQuickAction?.(action);
   };
 
@@ -297,7 +298,7 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
       <DesktopSidebar
         onOpenQuickActions={() => {
           triggerHaptic(10);
-          setIsDockOpen(true);
+          openDock();
         }}
         onDirectAction={handleAction}
       />
@@ -308,7 +309,7 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
         className={`flex-1 min-w-0 w-full max-w-6xl mx-auto min-h-dvh flex flex-col relative pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${
           hasQuickSearchBar
             ? "pb-[calc(9.5rem+env(safe-area-inset-bottom))] sm:pb-[calc(10rem+env(safe-area-inset-bottom))] lg:pb-8"
-            : "pb-[calc(6.25rem+env(safe-area-inset-bottom))] sm:pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-8"
+            : "pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-8"
         }`}
       >
         {syncAuthLocked && <SyncAuthModal />}
@@ -333,7 +334,7 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
         <BottomNav
           onOpenQuickActions={() => {
             triggerHaptic(10);
-            setIsDockOpen(true);
+            openDock();
           }}
           onDirectAction={handleAction}
         />
@@ -342,7 +343,7 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
         <QuickActionDock
           open={isDockOpen}
           onAction={handleAction}
-          onClose={() => setIsDockOpen(false)}
+          onClose={closeDock}
         />
 
         {/* Quick Add Macros Drawer */}

@@ -29,6 +29,52 @@ html[class*="palette-"] {
   --fiber: var(--macro-fiber);
 }
 
+/* ------------------------------------------------------------------- Sky */
+html.palette-sky.light {
+  --background: #f1f4f9;
+  --foreground: #0f172a;
+  --muted-foreground: #64748b;
+  --card: #ffffff;
+  --surface-sub: #eef2f7;
+  --surface-elevated: #ffffff;
+  --accent: #e6eefb;
+  --border: rgba(15, 23, 42, 0.07);
+  --primary: #1f6feb;
+  --primary-foreground: #ffffff;
+  --glass-primary-gradient: linear-gradient(180deg, #2f7cf6 0%, #1f6feb 100%);
+  --macro-calories: #1f6feb;
+  --macro-protein: #e5484d;
+  --macro-carbs: #20a46b;
+  --macro-fat: #f2a20c;
+  --macro-fiber: #8b5cf6;
+  --neutral-over: #64748b;
+  --backdrop-top: #dce9fb;
+  --canvas-ambient: none;
+  --canvas-ambient-secondary: none;
+}
+html.palette-sky.dark {
+  --background: #0d1320;
+  --foreground: #eef2f8;
+  --muted-foreground: #94a3b8;
+  --card: #161e2e;
+  --surface-sub: #1c2536;
+  --surface-elevated: #192233;
+  --accent: #212c40;
+  --border: rgba(226, 232, 240, 0.08);
+  --primary: #4d8dff;
+  --primary-foreground: #ffffff;
+  --glass-primary-gradient: linear-gradient(180deg, #5b97ff 0%, #4d8dff 100%);
+  --macro-calories: #4d8dff;
+  --macro-protein: #ff6b70;
+  --macro-carbs: #3ccf8e;
+  --macro-fat: #ffbe3d;
+  --macro-fiber: #a78bfa;
+  --neutral-over: #94a3b8;
+  --backdrop-top: #13213a;
+  --canvas-ambient: none;
+  --canvas-ambient-secondary: none;
+}
+
 /* ---------------------------------------------------------------- Citrus */
 html.palette-citrus.light {
   --background: #fff6ee;

@@ -127,7 +127,7 @@ export default function LogPage() {
               }
             />
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight mt-0.5 truncate">
-              Food Log
+              Diary
             </h1>
           </div>
 

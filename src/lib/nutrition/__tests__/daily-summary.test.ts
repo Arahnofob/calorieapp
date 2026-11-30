@@ -553,117 +553,91 @@ describe('aggregateDailySummary & Adherence-Neutral Analytics', () => {
     });
   });
 
-  describe('HomePage dashboard integration', () => {
-    it('renders dashboard with date navigation and opens quick log sheet', () => {
+  describe('HomePage (Today screen) integration', () => {
+    it('shows calories, macros and the four meals, switches days, and logs to the tapped meal', async () => {
+      await db.foodLogs.clear();
       useLoggerStore.setState({
         activeDate: '2026-11-14',
-        activeMealSlot: 'breakfast',
+        activeMealSlot: 'log',
         activeSheet: null,
+        isDockOpen: false,
+        dockMealSlot: null,
       });
 
       render(React.createElement(HomePage));
 
-      // Header & MacroFactor Pics 1-4 dashboard checks
-      expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
-      expect(screen.getByText('Daily Nutrition')).toBeInTheDocument();
-      expect(screen.getByText('Food Logging')).toBeInTheDocument();
-      expect(screen.getByText('7-Day Pace')).toBeInTheDocument();
-      expect(screen.getByText('7D Bank')).toBeInTheDocument();
-      expect(screen.getByText('Logged Entries')).toBeInTheDocument();
+      expect(screen.getByTestId('calories-card')).toHaveTextContent('Calories');
+      expect(screen.getByTestId('macros-card')).toHaveTextContent('Protein');
+      for (const meal of ['Breakfast', 'Lunch', 'Dinner', 'Snacks']) {
+        expect(screen.getByText(meal)).toBeInTheDocument();
+      }
 
-      expect(screen.queryByText('Breakfast')).not.toBeInTheDocument();
-      expect(screen.queryByText('Lunch')).not.toBeInTheDocument();
-      expect(screen.queryByText('Dinner')).not.toBeInTheDocument();
-      expect(screen.queryByText('Snacks')).not.toBeInTheDocument();
+      // The week strip switches days.
+      const strip = screen.getByTestId('week-strip');
+      const dayButtons = within(strip).getAllByRole('button');
+      expect(dayButtons).toHaveLength(7);
+      fireEvent.click(dayButtons[0]);
+      expect(useLoggerStore.getState().activeDate).not.toBe('2026-11-14');
+      useLoggerStore.setState({ activeDate: '2026-11-14' });
 
-      const loggedSection = screen.getByRole('region', { name: 'Logged Entries' });
-      expect(within(loggedSection).getByText('No entries logged yet')).toBeInTheDocument();
-
-      // Date navigation: click previous day
-      const prevBtn = screen.getByRole('button', { name: /previous day/i });
-      fireEvent.click(prevBtn);
-      expect(useLoggerStore.getState().activeDate).toBe('2026-11-13');
-
-      // Click next day
-      const nextBtn = screen.getByRole('button', { name: /next day/i });
-      fireEvent.click(nextBtn);
-      expect(useLoggerStore.getState().activeDate).toBe('2026-11-14');
-
-      // Logged Entries quick add button opens search drawer
-      const addFoodBtn = within(loggedSection).getByRole('button', { name: /add food/i });
-      fireEvent.click(addFoodBtn);
+      // "Log" on Lunch opens the + menu for Lunch, and the chosen method logs to Lunch.
+      fireEvent.click(screen.getByTestId('meal-lunch-log'));
+      expect(useLoggerStore.getState().isDockOpen).toBe(true);
+      expect(useLoggerStore.getState().dockMealSlot).toBe('lunch');
+      const dock = await screen.findByTestId('quick-action-dock');
+      expect(dock).toHaveTextContent('Log to Lunch');
+      fireEvent.click(within(dock).getByRole('button', { name: /quick search/i }));
       expect(useLoggerStore.getState().activeSheet).toBe('search');
+      expect(useLoggerStore.getState().activeMealSlot).toBe('lunch');
+      expect(useLoggerStore.getState().isDockOpen).toBe(false);
     });
 
-    it('renders logged entries as a flat list without meal-slot groupings and deletes entries', async () => {
+    it('puts foods in their meal cards and deletes one from its edit sheet', async () => {
       await db.foodLogs.clear();
+      const base = {
+        date: '2026-11-14',
+        source: 'staple' as const,
+        unit: 'g',
+        createdAt: 1000,
+      };
       await db.foodLogs.bulkAdd([
         {
+          ...base,
           id: 'dash-log-1',
-          date: '2026-11-14',
           mealSlot: 'breakfast',
           foodId: 'f1',
           name: 'Oatmeal Bowl',
-          source: 'staple',
           amount: 100,
-          unit: 'g',
-          nutritionSnapshot: {
-            calories: 320,
-            protein: 12,
-            carbs: 54,
-            fat: 6,
-            fiber: 8,
-            micros: {},
-          },
-          createdAt: 1000,
+          nutritionSnapshot: { calories: 320, protein: 12, carbs: 54, fat: 6, fiber: 8, micros: {} },
         },
         {
+          ...base,
           id: 'dash-log-2',
-          date: '2026-11-14',
           mealSlot: 'dinner',
           foodId: 'f2',
           name: 'Grilled Salmon',
-          source: 'staple',
           amount: 180,
-          unit: 'g',
-          nutritionSnapshot: {
-            calories: 375,
-            protein: 39,
-            carbs: 0,
-            fat: 23,
-            fiber: 0,
-            micros: {},
-          },
-          createdAt: 2000,
+          nutritionSnapshot: { calories: 375, protein: 39, carbs: 0, fat: 23, fiber: 0, micros: {} },
         },
       ]);
-
-      useLoggerStore.setState({
-        activeDate: '2026-11-14',
-        activeMealSlot: 'breakfast',
-        activeSheet: null,
-      });
+      useLoggerStore.setState({ activeDate: '2026-11-14', activeSheet: null, editingEntry: null });
 
       render(React.createElement(HomePage));
 
-      const loggedSection = screen.getByRole('region', { name: 'Logged Entries' });
+      const breakfast = screen.getByTestId('meal-breakfast');
+      const dinner = screen.getByTestId('meal-dinner');
       await waitFor(() => {
-        expect(within(loggedSection).getByText('Grilled Salmon')).toBeInTheDocument();
-        expect(within(loggedSection).getByText('Oatmeal Bowl')).toBeInTheDocument();
+        expect(within(breakfast).getByText('Oatmeal Bowl')).toBeInTheDocument();
+        expect(within(dinner).getByText('Grilled Salmon')).toBeInTheDocument();
       });
+      expect(screen.getByTestId('calories-card')).toHaveTextContent('695');
 
-      // Flat list with no meal-slot group distinctions
-      expect(within(loggedSection).getByText('2 items')).toBeInTheDocument();
-      expect(within(loggedSection).queryByText('Breakfast')).not.toBeInTheDocument();
-      expect(within(loggedSection).queryByText('Lunch')).not.toBeInTheDocument();
-      expect(within(loggedSection).queryByText('Dinner')).not.toBeInTheDocument();
-      expect(within(loggedSection).queryByText('Snacks')).not.toBeInTheDocument();
-
-      // Delete one item directly from the flat list
-      fireEvent.click(within(loggedSection).getByRole('button', { name: /delete oatmeal bowl/i }));
+      fireEvent.click(within(breakfast).getByText('Oatmeal Bowl'));
+      fireEvent.click(await screen.findByTestId('edit-entry-delete'));
       await waitFor(() => {
-        expect(within(loggedSection).queryByText('Oatmeal Bowl')).not.toBeInTheDocument();
+        expect(within(screen.getByTestId('meal-breakfast')).queryByText('Oatmeal Bowl')).not.toBeInTheDocument();
       });
+      expect(await db.foodLogs.get('dash-log-1')).toBeUndefined();
 
       await db.foodLogs.clear();
     });

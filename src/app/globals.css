@@ -1766,3 +1766,107 @@ progress.macro-progress::-moz-progress-bar {
     transition: none;
   }
 }
+
+/*
+ * Flat look (Forkcast 2): plain cards, hairline borders and a soft shadow
+ * instead of the glass sheen, rims and blur above. Same layer as the glass
+ * rules but more specific, so these win while Tailwind utilities still win
+ * over both.
+ */
+:root {
+  --shadow-flat: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 1px rgba(15, 23, 42, 0.03);
+  --shadow-flat-lg: 0 10px 30px -12px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --backdrop-top: color-mix(in srgb, var(--primary) 12%, var(--background));
+}
+.dark {
+  --shadow-flat: none;
+  --shadow-flat-lg: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  --backdrop-top: color-mix(in srgb, var(--primary) 10%, var(--background));
+}
+@layer components {
+  html body::before {
+    background-image: linear-gradient(180deg, var(--backdrop-top) 0%, var(--background) 440px);
+  }
+  html body::after {
+    background-image: none;
+  }
+  html .surface-elevated-sheet,
+  html .surface-floating-bar,
+  html .bg-surface-elevated {
+    background-image: none;
+    background-color: var(--surface-elevated);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: var(--border);
+    box-shadow: var(--shadow-flat-lg);
+  }
+  html .surface-glass-card,
+  html .bg-card,
+  html .bg-surface-card {
+    background-image: none;
+    border-top-color: var(--border);
+    border-left-color: var(--border);
+    border-right-color: var(--border);
+    border-bottom-color: var(--border);
+    box-shadow: var(--shadow-flat);
+  }
+  html .bg-surface-sub,
+  html .surface-glass-pill {
+    background-image: none;
+    box-shadow: none;
+  }
+  html .liquid-pill-glass {
+    background-image: none;
+    background-color: var(--surface-sub);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  html .liquid-pill-glass:hover:not(:disabled) {
+    transform: none;
+    box-shadow: none;
+    border-color: transparent;
+  }
+  html .liquid-pill-glass:active:not(:disabled) {
+    transform: scale(0.97);
+    box-shadow: none;
+  }
+  html .liquid-pill-primary {
+    background-image: none;
+    background-color: var(--primary);
+    border-color: transparent;
+    box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--primary) 70%, transparent);
+  }
+  html .liquid-pill-primary:hover:not(:disabled) {
+    transform: none;
+    filter: brightness(1.05);
+    box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--primary) 70%, transparent);
+  }
+  html .liquid-pill-primary:active:not(:disabled) {
+    transform: scale(0.96);
+    box-shadow: none;
+  }
+  html .liquid-glass-active-pill {
+    background-image: none;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  }
+  html .liquid-input-well {
+    background-image: none;
+    background-color: var(--surface-sub);
+    border-color: var(--border);
+    box-shadow: none;
+  }
+  html .liquid-input-well:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+  }
+  html input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not(.bg-transparent),
+  html textarea:not(.bg-transparent),
+  html select:not(.bg-transparent) {
+    background-image: none;
+    box-shadow: none;
+    border-top-color: var(--border);
+    border-left-color: var(--border);
+    border-right-color: var(--border);
+    border-bottom-color: var(--border);
+  }
+}

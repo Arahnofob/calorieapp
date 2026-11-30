@@ -287,7 +287,7 @@ describe('Dashboard refinements (cycling targets, AI Meal Ideas, Weight Trend)',
     });
   });
 
-  it('renders AI Meal Ideas and Latest Weight Trend triggers and resolves weekly cycling targets', async () => {
+  it('renders the AI meal-ideas row and resolves weekly cycling targets on Today', async () => {
     await db.userGoals.put(
       makeGoals({
         dailyCalories: 2000,
@@ -312,11 +312,9 @@ describe('Dashboard refinements (cycling targets, AI Meal Ideas, Weight Trend)',
       expect(screen.getAllByText(/2,450/).length).toBeGreaterThan(0);
     });
 
-    // Latest Weight Trend trigger displays trend/scale weight
-    expect(await screen.findByText(/79\.4 kg/i)).toBeInTheDocument();
-
-    // AI Meal Ideas trigger opens the meal-ideas sheet
-    const mealIdeasBtn = screen.getByRole('button', { name: /ai meal ideas/i });
+    // The meal-ideas row offers ideas for what's left and opens the meal-ideas sheet
+    const mealIdeasBtn = await screen.findByTestId('meal-ideas-row');
+    expect(mealIdeasBtn).toHaveTextContent('2,450');
     fireEvent.click(mealIdeasBtn);
     expect(useLoggerStore.getState().activeSheet).toBe('meal-ideas');
   });

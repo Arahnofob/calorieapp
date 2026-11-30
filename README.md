@@ -17,8 +17,11 @@ see where your weight trend is heading.
   calories. You review and adjust before saving.
 - Macros, weight trends with an adaptive TDEE, recipes, and metric units (kg, g,
   kcal).
-- Five colour palettes (Citrus, Fresh, Berry, Lagoon, Graphite), each in light
-  and dark: Settings → Data & Theme.
+- A clean, light Today screen: calories, macros, and Breakfast / Lunch /
+  Dinner / Snacks cards with a Log button each; tabs for Today, Diary, Progress
+  and Recipes, and a round + button.
+- Six colour palettes (Sky, Citrus, Fresh, Berry, Lagoon, Graphite), each in
+  light and dark: Settings → Data & Theme.
 - **Monthly body measurements** (waist, hips, chest, neck, upper arm, thigh,
   calf, in cm), with a reminder card once a month and progress in Trends.
 - **English and Ukrainian**, switchable per phone (Settings → Data & Theme, or

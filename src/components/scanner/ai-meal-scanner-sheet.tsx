@@ -251,6 +251,7 @@ export function AiMealScannerSheet({
   const setAiDraft = useLoggerStore((s) => s.setAiDraft);
   const resetDraft = useLoggerStore((s) => s.resetDraft);
   const syncAuthLocked = useLoggerStore((s) => s.syncAuthLocked);
+  const showUndoToast = useLoggerStore((s) => s.showUndoToast);
 
   // Stage 1 Local State
   const [inputMode, setInputMode] = useState<'photo' | 'text'>('photo');
@@ -266,6 +267,8 @@ export function AiMealScannerSheet({
 
   // Stage 2 Refinement & Verification State
   const [refineInstruction, setRefineInstruction] = useState('');
+  /** Photos attached to a refine request (a label or barcode found later). */
+  const [refineImages, setRefineImages] = useState<string[]>([]);
   const [isRefining, setIsRefining] = useState(false);
   const [refineError, setRefineError] = useState<string | null>(null);
 
@@ -319,6 +322,7 @@ export function AiMealScannerSheet({
       setScanError(null);
       setRefineError(null);
       setRefineInstruction('');
+      setRefineImages([]);
       setIsSwapModalOpen(false);
       setSwapTargetItem(null);
       setIsRecipeBuilderOpen(false);
@@ -775,6 +779,8 @@ export function AiMealScannerSheet({
       const itemsWithIds = await executeMealScan(effectiveImage, trimmedContext, false, extras);
 
       setAiDraft({
+        // A new scan while updating a logged meal still replaces that meal's foods.
+        ...(aiDraft?.recheck ? { recheck: aiDraft.recheck } : {}),
         imageDataUrl: effectiveImage,
         extraImages: extras,
         contextPrompt: trimmedContext,
@@ -809,13 +815,35 @@ export function AiMealScannerSheet({
     setIsRescanning(false);
   };
 
+  const handleRefinePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (files.length === 0) return;
+    try {
+      setRefineError(null);
+      const room = MAX_EXTRA_PHOTOS - refineImages.length;
+      const compressed = await Promise.all(
+        files.slice(0, Math.max(0, room)).map((file) =>
+          compressImageToJpeg(file, EXTRA_PHOTO_MAX_DIMENSION, EXTRA_PHOTO_JPEG_QUALITY)
+        )
+      );
+      setRefineImages((prev) => [...prev, ...compressed].slice(0, MAX_EXTRA_PHOTOS));
+    } catch (err: unknown) {
+      console.error('Failed to compress refine photo:', err);
+      setRefineError('Failed to process image. Please try again with another photo.');
+    }
+  };
+
   // Conversational Refine with AI POST /api/ai/refine (with 0ms deterministic fast-path)
   const handleRefineAi = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const instruction = refineInstruction.trim();
-    if (!instruction || !aiDraft || aiDraft.items.length === 0 || isRefining) return;
+    const typed = refineInstruction.trim();
+    const photos = refineImages;
+    if ((!typed && photos.length === 0) || !aiDraft || aiDraft.items.length === 0 || isRefining) return;
+    const instruction =
+      typed || 'Update the items using the attached photo(s): use exact nutrition values from any label or package shown.';
 
-    const deterministicItems = tryDeterministicRefine(aiDraft.items, instruction);
+    const deterministicItems = photos.length === 0 ? tryDeterministicRefine(aiDraft.items, instruction) : null;
     if (deterministicItems) {
       setRefineError(null);
       setAiDraft({
@@ -824,6 +852,7 @@ export function AiMealScannerSheet({
       });
       setDraftRevision((r) => r + 1);
       setRefineInstruction('');
+      setRefineImages([]);
       return;
     }
 
@@ -839,6 +868,7 @@ export function AiMealScannerSheet({
           instruction,
           contextPrompt: aiDraft.contextPrompt,
           language: getLang(),
+          ...(photos.length > 0 ? { images: photos } : {}),
         }),
       });
 
@@ -881,6 +911,7 @@ export function AiMealScannerSheet({
       });
       setDraftRevision((r) => r + 1);
       setRefineInstruction('');
+      setRefineImages([]);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to refine meal';
       setRefineError(msg);
@@ -931,6 +962,9 @@ export function AiMealScannerSheet({
     if (!aiDraft || aiDraft.items.length === 0 || isSubmittingLog) return;
 
     setIsSubmittingLog(true);
+    const recheck = aiDraft.recheck;
+    const targetDate = recheck?.date ?? effectiveDate;
+    const targetSlot = recheck?.mealSlot ?? effectiveMealSlot;
     try {
       const now = Date.now();
       const entries: FoodLogEntry[] = aiDraft.items.map((item, index) => {
@@ -954,8 +988,8 @@ export function AiMealScannerSheet({
 
         return {
           id: generateId(),
-          date: effectiveDate,
-          mealSlot: effectiveMealSlot,
+          date: targetDate,
+          mealSlot: targetSlot,
           foodId: item.verifiedFoodId || item.id,
           name: item.name,
           source: validSource,
@@ -970,9 +1004,29 @@ export function AiMealScannerSheet({
         };
       });
 
+      let replaced: FoodLogEntry[] = [];
       await db.transaction('rw', db.foodLogs, async () => {
+        if (recheck) {
+          // Updating a logged meal: swap the old foods for the corrected ones.
+          replaced = (await db.foodLogs.bulkGet(recheck.entryIds)).filter(
+            (e): e is FoodLogEntry => Boolean(e)
+          );
+          await db.foodLogs.bulkDelete(recheck.entryIds);
+        }
         await db.foodLogs.bulkAdd(entries);
       });
+      if (recheck) {
+        const newIds = entries.map((e) => e.id);
+        showUndoToast({
+          message: tr('Meal updated'),
+          onUndo: async () => {
+            await db.transaction('rw', db.foodLogs, async () => {
+              await db.foodLogs.bulkDelete(newIds);
+              if (replaced.length > 0) await db.foodLogs.bulkAdd(replaced);
+            });
+          },
+        });
+      }
 
       resetDraft();
       setInputMode('photo');
@@ -980,6 +1034,7 @@ export function AiMealScannerSheet({
       setExtraImages([]);
       setContextPrompt('');
       setRefineInstruction('');
+      setRefineImages([]);
       setScanError(null);
       setRefineError(null);
       setIsSwapModalOpen(false);
@@ -1035,7 +1090,9 @@ export function AiMealScannerSheet({
               <div>
                 <h2 className="text-sm font-semibold text-foreground">
                   {showReviewStage
-                    ? 'Review AI Meal'
+                    ? aiDraft?.recheck
+                      ? tr('Recalculate meal')
+                      : 'Review AI Meal'
                     : showPreScanHitl
                       ? "What's in this meal?"
                       : 'AI Meal Scanner'}
@@ -1471,6 +1528,14 @@ export function AiMealScannerSheet({
           ) : (
             /* STAGE 3: Post-Scan Interactive HITL Review */
             <div className="pt-3 flex-1 flex flex-col min-h-0">
+              {aiDraft?.recheck && (
+                <p
+                  data-testid="recheck-banner"
+                  className="mb-2.5 rounded-2xl bg-primary/10 text-foreground text-xs leading-snug px-3 py-2 shrink-0"
+                >
+                  {tr('Add a label or package photo with the camera button below, or type what changed.')}
+                </p>
+              )}
               {/* Summary Totals Banner */}
               <div className="bg-surface-sub rounded-2xl p-3 border border-border mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shrink-0">
                 <div className="flex items-center gap-3 min-w-0">
@@ -1600,7 +1665,7 @@ export function AiMealScannerSheet({
               )}
 
               {/* Ingredient Rows List */}
-              <div className="flex-1 overflow-y-auto overscroll-contain space-y-2.5 pr-0.5">
+              <div className="flex-1 min-h-[5rem] overflow-y-auto overscroll-contain space-y-2.5 pr-0.5">
                 {aiDraft?.items.map((item) => (
                   <HitlIngredientRow
                     key={item.id}
@@ -1630,17 +1695,56 @@ export function AiMealScannerSheet({
               <div className="pt-3 mt-2 border-t border-border space-y-2.5 shrink-0">
                 {/* Conversational "Refine with AI" Input Bar */}
                 <form onSubmit={handleRefineAi} className="flex items-center gap-1.5">
+                  {refineImages.length > 0 && (
+                    <div className="flex items-center gap-1 shrink-0" data-testid="refine-photos">
+                      {refineImages.map((src, index) => (
+                        <button
+                          key={`${index}-${src.length}`}
+                          type="button"
+                          onClick={() => setRefineImages((prev) => prev.filter((_, i) => i !== index))}
+                          aria-label={`${tr('Remove photo')} ${index + 1}`}
+                          className="relative w-9 h-9 shrink-0"
+                        >
+                          <img src={src} alt="" className="w-9 h-9 rounded-lg object-cover border border-border" />
+                          <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-foreground text-background flex items-center justify-center">
+                            <X className="w-2.5 h-2.5" aria-hidden="true" />
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {refineImages.length < MAX_EXTRA_PHOTOS && (
+                    <label
+                      data-testid="refine-add-photo"
+                      className="touch-target tactile-press w-9 h-9 rounded-full bg-surface-sub border border-border flex items-center justify-center text-muted-foreground shrink-0 cursor-pointer"
+                    >
+                      <Camera className="w-4 h-4" aria-hidden="true" />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        aria-label={tr('Attach a photo (label, barcode, package)')}
+                        onChange={handleRefinePhotoChange}
+                        className="sr-only"
+                      />
+                    </label>
+                  )}
                   <input
                     type="text"
                     value={refineInstruction}
                     onChange={(e) => setRefineInstruction(e.target.value)}
-                    placeholder="E.g., remove the cheese, make the chicken 200g..."
+                    placeholder={
+                      aiDraft?.recheck
+                        ? tr('What changed? Or attach a label photo')
+                        : 'E.g., remove the cheese, make the chicken 200g...'
+                    }
+                    aria-label={tr('Refine with AI')}
                     disabled={isRefining}
-                    className="flex-1 px-3 py-2 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground/60"
+                    className="flex-1 min-w-0 px-3 py-2 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground/60"
                   />
                   <button
                     type="submit"
-                    disabled={isRefining || !refineInstruction.trim()}
+                    disabled={isRefining || (!refineInstruction.trim() && refineImages.length === 0)}
                     className="tactile-press px-3.5 py-2 rounded-full bg-card border border-border text-foreground hover:bg-surface-sub font-semibold text-xs disabled:opacity-50 flex items-center gap-1 shrink-0 shadow-xs"
                   >
                     {isRefining ? (
@@ -1654,6 +1758,7 @@ export function AiMealScannerSheet({
 
                 {/* Primary & Secondary Action Buttons */}
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  {!aiDraft?.recheck && (
                   <button
                     type="button"
                     onClick={handleSaveAsRecipe}
@@ -1663,6 +1768,7 @@ export function AiMealScannerSheet({
                     <ChefHat className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
                     <span>Save as Recipe</span>
                   </button>
+                  )}
 
                   <button
                     type="button"
@@ -1678,7 +1784,7 @@ export function AiMealScannerSheet({
                     ) : (
                       <>
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>Confirm &amp; Log</span>
+                        <span>{aiDraft?.recheck ? tr('Save changes') : 'Confirm & Log'}</span>
                       </>
                     )}
                   </button>

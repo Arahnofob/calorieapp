@@ -953,6 +953,45 @@ describe('Task 9: Route Handlers', () => {
       expect(text).toMatch(/nutrition facts/);
     });
 
+    it('refine accepts label photos and sends them to the AI', async () => {
+      process.env.AI_BASE_URL = 'https://api.openai.com/v1';
+      process.env.AI_API_KEY = 'sk-key';
+      process.env.AI_MODEL = 'gpt-4o';
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          choices: [{ message: { content: JSON.stringify({ items: [{ name: 'Kirkland 9-grain bread', grams: 60, per100g: { calories: 250, protein: 10, carbs: 45, fat: 3, fiber: 6 } }] }) } }],
+        }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      const res = await postRefine(
+        new Request('http://localhost/api/ai/refine', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: [{ name: 'Toast', grams: 60, per100g: { calories: 260, protein: 9, carbs: 50, fat: 2, fiber: 3 } }],
+            instruction: 'Use the label',
+            images: ['data:image/jpeg;base64,label'],
+          }),
+        })
+      );
+      expect(res.status).toBe(200);
+      const sent = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+      const content = sent.messages[0].content as Array<{ type: string; text?: string; image_url?: { url: string } }>;
+      expect(content.filter((p) => p.type === 'image_url').map((p) => p.image_url?.url)).toEqual(['data:image/jpeg;base64,label']);
+      expect(content.find((p) => p.type === 'text')?.text).toMatch(/nutrition facts/);
+
+      const bad = await postRefine(
+        new Request('http://localhost/api/ai/refine', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items: [{ name: 'Toast', grams: 60 }], instruction: 'x', images: ['http://x/a.jpg'] }),
+        })
+      );
+      expect(bad.status).toBe(400);
+    });
+
     it('rejects bad extra photos', async () => {
       const bad = async (extraImages: unknown) =>
         (

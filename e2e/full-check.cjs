@@ -141,6 +141,27 @@ const PHOTO = process.env.E2E_PHOTO || path.join(__dirname, 'plate.jpg');
     const t = await text(page.getByTestId('meal-dinner'));
     assert(/sour cream/i.test(t), 'dinner: ' + t);
   });
+  await check(A, 'recalculate a logged meal with a label photo → Save changes → Undo', page, async () => {
+    const before = await text(page.getByTestId('meal-dinner'));
+    assert(/sour cream/i.test(before), 'expected sour cream in dinner first: ' + before);
+    await page.getByTestId('meal-dinner-recheck').click();
+    await page.getByTestId('recheck-banner').waitFor();
+    await page.getByTestId('refine-add-photo').locator('input[type=file]').setInputFiles(PHOTO);
+    await page.getByTestId('refine-photos').waitFor();
+    const req = page.waitForRequest((r) => r.url().includes('/api/ai/refine'));
+    await page.getByRole('button', { name: /^Refine$/ }).click();
+    const sent = JSON.parse((await req).postData());
+    assert(sent.images?.length === 1 && sent.items.length >= 2, 'refine request: ' + JSON.stringify({ images: sent.images?.length, items: sent.items.length }));
+    await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: /Save changes/ }).click();
+    await page.waitForTimeout(1000);
+    const after = await text(page.getByTestId('meal-dinner'));
+    assert(!/sour cream/i.test(after) && /varenyky/i.test(after), 'not replaced: ' + after);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await page.waitForTimeout(1000);
+    const restored = await text(page.getByTestId('meal-dinner'));
+    assert(/sour cream/i.test(restored), 'undo did not restore: ' + restored);
+  });
   await check(A, 'quick add to Snacks', page, async () => {
     await page.getByTestId('meal-snacks-log').click();
     await page.getByRole('button', { name: /Quick Add Macros/ }).first().click();

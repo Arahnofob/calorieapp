@@ -42,6 +42,8 @@ export interface AiDraft {
   extraImages?: string[];
   contextPrompt: string;
   items: AiDraftItem[];
+  /** Set when updating foods that are already logged: saving replaces them. */
+  recheck?: { entryIds: string[]; date: string; mealSlot: string };
 }
 
 export interface LoggerState {
@@ -69,6 +71,8 @@ export interface LoggerState {
   setActiveDate: (date: string) => void;
   setActiveMealSlot: (slot: string) => void;
   setAiDraft: (draft: AiDraft | null) => void;
+  /** Opens the AI review with a logged meal's foods, to update them with a photo or note. */
+  startAiRecheck: (draft: AiDraft) => void;
   resetDraft: () => void;
   setEditingEntry: (entry: FoodLogEntry | null) => void;
   setEditingWeight: (entry: WeightLogEntry | null) => void;
@@ -141,13 +145,15 @@ export const useLoggerStore = create<LoggerState>((set) => ({
   openDock: (mealSlot = null) => set({ isDockOpen: true, dockMealSlot: mealSlot }),
   closeDock: () => set({ isDockOpen: false, dockMealSlot: null }),
   closeSheet: () =>
-    set({
+    set((state) => ({
       activeSheet: null,
+      // An unsaved update of logged foods is dropped, so it can't replace them later by surprise.
+      aiDraft: state.aiDraft?.recheck ? null : state.aiDraft,
       searchInitialQuery: '',
       activeMealSlot: 'log',
       editingWeight: null,
       editingMeasurement: null,
-    }),
+    })),
   setSearchInitialQuery: (query) => set({ searchInitialQuery: query }),
   setActiveDate: (date) =>
     set((state) => ({
@@ -161,6 +167,14 @@ export const useLoggerStore = create<LoggerState>((set) => ({
     })),
   setActiveMealSlot: (slot) => set({ activeMealSlot: slot }),
   setAiDraft: (draft) => set({ aiDraft: draft }),
+  startAiRecheck: (draft) =>
+    set({
+      aiDraft: draft,
+      activeSheet: 'ai-scan',
+      activeMealSlot: draft.recheck?.mealSlot ?? 'log',
+      isDockOpen: false,
+      dockMealSlot: null,
+    }),
   resetDraft: () => set({ aiDraft: null }),
   setEditingEntry: (entry) => set({ editingEntry: entry }),
   setEditingWeight: (entry) => set({ editingWeight: entry }),

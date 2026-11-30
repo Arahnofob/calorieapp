@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { useBurnedCalories } from '@/hooks/use-burned-calories';
+import { entriesToDraftItems } from '@/lib/meals/recheck';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db/opencalory-db';
 import { getTodayIsoDate, useLoggerStore } from '@/stores/logger-store';
@@ -43,6 +44,7 @@ export default function HomePage() {
   const openDock = useLoggerStore((s) => s.openDock);
   const setEditingEntry = useLoggerStore((s) => s.setEditingEntry);
   const openSheet = useLoggerStore((s) => s.openSheet);
+  const startAiRecheck = useLoggerStore((s) => s.startAiRecheck);
   const todayIso = getTodayIsoDate();
 
   // 60 days of logs: enough for the week strip and the streak.
@@ -157,6 +159,14 @@ export default function HomePage() {
               onEdit={(entry) => setEditingEntry(entry)}
               yesterdayCount={yesterdayMeals[slot.id].length}
               onCopyYesterday={() => void copyYesterday(slot.id)}
+              onRecheck={() =>
+                startAiRecheck({
+                  imageDataUrl: null,
+                  contextPrompt: '',
+                  items: entriesToDraftItems(meals[slot.id]),
+                  recheck: { entryIds: meals[slot.id].map((e) => e.id), date: activeDate, mealSlot: slot.id },
+                })
+              }
             />
           </StaggerItem>
         ))}

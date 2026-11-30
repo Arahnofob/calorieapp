@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Coffee, Cookie, Sandwich, Soup } from 'lucide-react';
+import { Coffee, Cookie, Sandwich, Soup, Sparkles } from 'lucide-react';
 import { tr, uiLocale } from '@/lib/i18n';
 import type { MealSlotId } from '@/lib/meals/meals';
 import type { FoodLogEntry } from '@/types/nutrition';
@@ -24,6 +24,7 @@ export function MealCard({
   onEdit,
   yesterdayCount = 0,
   onCopyYesterday,
+  onRecheck,
 }: {
   slot: MealSlotId;
   label: string;
@@ -33,6 +34,8 @@ export function MealCard({
   /** Foods in this meal the day before; enables "Copy yesterday" on an empty meal. */
   yesterdayCount?: number;
   onCopyYesterday?: () => void;
+  /** Update this meal's foods with the AI (for example from a label photo taken later). */
+  onRecheck?: () => void;
 }) {
   const Icon = ICONS[slot];
   const total = entries.reduce((sum, e) => sum + (e.nutritionSnapshot?.calories ?? 0), 0);
@@ -91,6 +94,19 @@ export function MealCard({
               </button>
             </li>
           ))}
+          {onRecheck && (
+            <li className="flex justify-end px-1 pb-1">
+              <button
+                type="button"
+                data-testid={`meal-${slot}-recheck`}
+                onClick={onRecheck}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-primary hover:bg-primary/10"
+              >
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                {tr('Recalculate with AI')}
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </section>

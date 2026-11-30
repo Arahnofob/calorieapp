@@ -11,6 +11,7 @@ import { CentralDbStatusCard } from "@/components/settings/central-db-status-car
 import { FoodCatalogCard } from "@/components/settings/food-catalog-card";
 import { AppleHealthShortcutCard } from "@/components/settings/apple-health-shortcut-card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { HouseholdCard } from "@/components/household/household-card";
 import {
   PageStagger,
   ScrollReveal,
@@ -88,6 +89,7 @@ export default function SettingsPage() {
               activeTab === "targets" ? "block" : "hidden lg:block"
             }`}
           >
+            <HouseholdCard />
             <GoalsCalculatorForm />
 
             {/* Compact Principles Footer Disclosure (replaces two heavy manifesto cards) */}

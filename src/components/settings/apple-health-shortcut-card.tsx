@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Smartphone,
 } from 'lucide-react';
+import { getActiveProfileId } from '@/lib/household/active-profile';
 import { db } from '@/lib/db/opencalory-db';
 import { getTodayIsoDate } from '@/stores/logger-store';
 import { KG_TO_LB } from '@/components/weight/weigh-in-drawer';
@@ -32,7 +33,17 @@ export function AppleHealthShortcutCard() {
     }
   }, []);
 
-  const endpointUrl = `${origin}/api/weight/latest?tz=Asia/Manila`;
+  // Rendered only in the browser (after the boot gate), so these are safe to read up front.
+  const [timeZone] = useState(() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Toronto';
+    } catch {
+      return 'America/Toronto';
+    }
+  });
+  const [profileId] = useState(() => getActiveProfileId() ?? 'p1');
+
+  const endpointUrl = `${origin}/api/weight/latest?tz=${encodeURIComponent(timeZone)}&profile=${profileId}`;
   const authHeaderSnippet = 'Authorization: Bearer YOUR_SHORTCUT_API_KEY';
 
   const latestEntry = useLiveQuery(async () => {

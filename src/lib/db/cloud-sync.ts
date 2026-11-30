@@ -21,6 +21,8 @@ import type {
   ServerDbMode,
 } from './server-db';
 import { useLoggerStore } from '@/stores/logger-store';
+import { getActiveProfileId, profileScopedKey } from '@/lib/household/active-profile';
+import { DEFAULT_PROFILE_ID, PROFILE_HEADER } from '@/lib/household/profiles';
 
 export class SyncAuthError extends Error {
   constructor(message = 'Sync authentication required') {
@@ -38,9 +40,24 @@ const SYNC_TABLES = new Set<CentralTableName>([
   'pinnedFoods',
 ]);
 
-const MIGRATED_KEY = 'opencalory_central_migrated_v1';
-const DIRTY_SYNC_KEY = 'opencalory_dirty_sync';
-export const PENDING_REPLACE_SYNC_KEY = 'opencalory_pending_replace_sync';
+const MIGRATED_KEY_BASE = 'opencalory_central_migrated_v1';
+const DIRTY_SYNC_KEY_BASE = 'opencalory_dirty_sync';
+const PENDING_REPLACE_SYNC_KEY_BASE = 'opencalory_pending_replace_sync';
+
+// Sync bookkeeping is kept per household profile so one person's pending
+// changes never trigger a push of the other person's local database.
+export const PENDING_REPLACE_SYNC_KEY = PENDING_REPLACE_SYNC_KEY_BASE;
+const migratedKey = () => profileScopedKey(MIGRATED_KEY_BASE);
+const dirtySyncKey = () => profileScopedKey(DIRTY_SYNC_KEY_BASE);
+const pendingReplaceKey = () => profileScopedKey(PENDING_REPLACE_SYNC_KEY_BASE);
+
+/** Headers sent with every central sync request (identifies the household profile). */
+export function syncRequestHeaders(extra?: Record<string, string>): Record<string, string> {
+  return {
+    ...extra,
+    [PROFILE_HEADER]: getActiveProfileId() ?? DEFAULT_PROFILE_ID,
+  };
+}
 
 let forceEnableInTests = false;
 let isHydratingFromServer = false;
@@ -141,26 +158,26 @@ export function pushMutationToCentralDb(payload: {
     try {
       const res = await fetch('/api/db/sync', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: syncRequestHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           action: 'mutate',
           ...payload,
         }),
       });
       if (res.status === 401) {
-        safeSetLocalStorage(DIRTY_SYNC_KEY, '1');
+        safeSetLocalStorage(dirtySyncKey(), '1');
         useLoggerStore.getState().setSyncAuthLocked(true);
         return;
       }
       if (!res.ok) {
-        safeSetLocalStorage(DIRTY_SYNC_KEY, '1');
+        safeSetLocalStorage(dirtySyncKey(), '1');
         return;
       }
       if (useLoggerStore.getState().syncAuthLocked) {
         useLoggerStore.getState().setSyncAuthLocked(false);
       }
     } catch {
-      safeSetLocalStorage(DIRTY_SYNC_KEY, '1');
+      safeSetLocalStorage(dirtySyncKey(), '1');
     }
   };
 
@@ -261,7 +278,7 @@ export function createCentralSyncMiddleware(
                         });
                       }
                     } catch {
-                      safeSetLocalStorage(DIRTY_SYNC_KEY, '1');
+                      safeSetLocalStorage(dirtySyncKey(), '1');
                     }
                   });
                 }
@@ -315,14 +332,14 @@ async function runSyncWithCentralDb(
   options?: { forcePushMode?: 'merge' | 'replace' }
 ): Promise<CentralSyncResult> {
   if (options?.forcePushMode === 'replace') {
-    safeSetLocalStorage(PENDING_REPLACE_SYNC_KEY, '1');
+    safeSetLocalStorage(pendingReplaceKey(), '1');
   }
 
   await tombstoneQueue;
   await mutationQueue;
 
   const hasPendingReplace =
-    safeGetLocalStorage(PENDING_REPLACE_SYNC_KEY) === '1';
+    safeGetLocalStorage(pendingReplaceKey()) === '1';
   const effectivePushMode: 'merge' | 'replace' =
     options?.forcePushMode === 'replace' || hasPendingReplace
       ? 'replace'
@@ -331,8 +348,8 @@ async function runSyncWithCentralDb(
   const needsPush =
     Boolean(options?.forcePushMode) ||
     hasPendingReplace ||
-    safeGetLocalStorage(MIGRATED_KEY) !== '1' ||
-    safeGetLocalStorage(DIRTY_SYNC_KEY) === '1';
+    safeGetLocalStorage(migratedKey()) !== '1' ||
+    safeGetLocalStorage(dirtySyncKey()) === '1';
 
   let data: SyncApiResponse;
 
@@ -357,7 +374,7 @@ async function runSyncWithCentralDb(
 
     const res = await fetch('/api/db/sync', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: syncRequestHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         action: 'sync',
         mode: effectivePushMode,
@@ -374,31 +391,31 @@ async function runSyncWithCentralDb(
     });
 
     if (res.status === 401) {
-      safeSetLocalStorage(DIRTY_SYNC_KEY, '1');
+      safeSetLocalStorage(dirtySyncKey(), '1');
       useLoggerStore.getState().setSyncAuthLocked(true);
       throw new SyncAuthError('Sync authentication required');
     }
 
     if (!res.ok) {
-      safeSetLocalStorage(DIRTY_SYNC_KEY, '1');
+      safeSetLocalStorage(dirtySyncKey(), '1');
       throw new Error(`Central DB sync failed (${res.status})`);
     }
 
     data = (await res.json()) as SyncApiResponse;
     if (!data.ok) {
-      safeSetLocalStorage(DIRTY_SYNC_KEY, '1');
+      safeSetLocalStorage(dirtySyncKey(), '1');
       throw new Error(data.error || 'Central DB sync returned an error');
     }
 
-    safeSetLocalStorage(MIGRATED_KEY, '1');
-    safeRemoveLocalStorage(DIRTY_SYNC_KEY);
+    safeSetLocalStorage(migratedKey(), '1');
+    safeRemoveLocalStorage(dirtySyncKey());
     if (effectivePushMode === 'replace') {
-      safeRemoveLocalStorage(PENDING_REPLACE_SYNC_KEY);
+      safeRemoveLocalStorage(pendingReplaceKey());
     }
   } else {
     const res = await fetch('/api/db/sync', {
       method: 'GET',
-      headers: { 'Cache-Control': 'no-cache' },
+      headers: syncRequestHeaders({ 'Cache-Control': 'no-cache' }),
     });
 
     if (res.status === 401) {
@@ -503,7 +520,7 @@ export async function syncWithCentralDb(
   options?: { forcePushMode?: 'merge' | 'replace' }
 ): Promise<CentralSyncResult> {
   if (options?.forcePushMode === 'replace') {
-    safeSetLocalStorage(PENDING_REPLACE_SYNC_KEY, '1');
+    safeSetLocalStorage(pendingReplaceKey(), '1');
   }
 
   if (inFlightSync && !options?.forcePushMode) {

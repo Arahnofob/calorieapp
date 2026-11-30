@@ -22,6 +22,15 @@ export function isSyncAuthConfigured(): boolean {
   return getSyncAccessKey().length > 0;
 }
 
+/**
+ * On a public deployment (Vercel) the household password is mandatory: without
+ * it anyone with the link could read both diaries and spend the AI budget.
+ * Self-hosted / local runs keep the upstream "no password" convenience.
+ */
+export function isHouseholdPasswordMissing(): boolean {
+  return !isSyncAuthConfigured() && process.env.VERCEL === '1';
+}
+
 export function verifyPassphrase(candidate: string): boolean {
   const key = getSyncAccessKey();
   if (!key || typeof candidate !== 'string' || candidate.length === 0) {
@@ -107,7 +116,7 @@ function extractBearerToken(authHeader: string | null): string | null {
 
 export function isSyncRequestAuthenticated(request?: Request): boolean {
   if (!isSyncAuthConfigured()) {
-    return true;
+    return !isHouseholdPasswordMissing();
   }
   if (!request) {
     return false;
@@ -132,6 +141,16 @@ export function isSyncRequestAuthenticated(request?: Request): boolean {
 export function requireSyncAuth(request?: Request): NextResponse | null {
   if (isSyncRequestAuthenticated(request)) {
     return null;
+  }
+  if (isHouseholdPasswordMissing()) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: 'Setup needed: add SYNC_ACCESS_KEY (the household password) in your Vercel project settings.',
+        setupRequired: true,
+      },
+      { status: 503, headers: NO_STORE_HEADERS }
+    );
   }
   return NextResponse.json(
     { ok: false, error: 'Unauthorized', authRequired: true },

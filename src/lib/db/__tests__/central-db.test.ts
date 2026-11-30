@@ -638,6 +638,7 @@ describe('Central Database (Turso / libSQL) & Hybrid Dexie Sync', () => {
       expect(await openStatusRes.json()).toEqual({
         authRequired: false,
         authenticated: true,
+        setupRequired: false,
       });
 
       process.env.SYNC_ACCESS_KEY = 'secret-passphrase';
@@ -648,6 +649,7 @@ describe('Central Database (Turso / libSQL) & Hybrid Dexie Sync', () => {
       expect(await lockedStatusRes.json()).toEqual({
         authRequired: true,
         authenticated: false,
+        setupRequired: false,
       });
 
       const badPassRes = await syncSessionPost(
@@ -692,6 +694,7 @@ describe('Central Database (Turso / libSQL) & Hybrid Dexie Sync', () => {
       expect(await unlockedStatus.json()).toEqual({
         authRequired: true,
         authenticated: true,
+        setupRequired: false,
       });
 
       const cookieSyncRes = await syncGetRoute(

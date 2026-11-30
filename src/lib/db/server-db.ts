@@ -19,6 +19,13 @@ import type {
   UserGoals,
   WeightLogEntry,
 } from '@/types/nutrition';
+import {
+  DEFAULT_PROFILE_ID,
+  PERSONAL_TABLES,
+  SHARED_SCOPE,
+  SHARED_TABLES,
+  scopeForTable,
+} from '@/lib/household/profiles';
 
 export type CentralTableName = SyncTableName;
 export type ServerDbMode = 'turso-cloud' | 'local-sqlite' | 'vercel-ephemeral';
@@ -69,6 +76,8 @@ export interface TableMutationInput {
   values?: unknown[];
   keys?: string[];
   deletedAt?: number;
+  /** Household profile making the change. Defaults to the first profile. */
+  profileId?: string;
 }
 
 const SQL_TABLE_MAP: Record<CentralTableName, string> = {
@@ -191,64 +200,80 @@ export async function ensureServerSchema(): Promise<void> {
   if (!schemaReadyPromise) {
     schemaReadyPromise = client
       .executeMultiple(`
+        -- Every row carries a scope: the owner's profile id for personal data
+        -- (diary, goals, weight, pins) or '' for data the household shares.
         CREATE TABLE IF NOT EXISTS food_logs (
-          id TEXT PRIMARY KEY,
+          scope TEXT NOT NULL DEFAULT '',
+          id TEXT NOT NULL,
           date TEXT NOT NULL,
           meal_slot TEXT NOT NULL,
           food_id TEXT NOT NULL,
           created_at INTEGER NOT NULL,
-          data TEXT NOT NULL
+          data TEXT NOT NULL,
+          PRIMARY KEY (scope, id)
         );
-        CREATE INDEX IF NOT EXISTS idx_food_logs_date ON food_logs(date);
+        CREATE INDEX IF NOT EXISTS idx_food_logs_scope_date ON food_logs(scope, date);
 
         CREATE TABLE IF NOT EXISTS foods_cache (
-          id TEXT PRIMARY KEY,
+          scope TEXT NOT NULL DEFAULT '',
+          id TEXT NOT NULL,
           barcode TEXT,
           source TEXT NOT NULL,
           name TEXT NOT NULL,
           updated_at INTEGER NOT NULL,
-          data TEXT NOT NULL
+          data TEXT NOT NULL,
+          PRIMARY KEY (scope, id)
         );
         CREATE INDEX IF NOT EXISTS idx_foods_cache_barcode ON foods_cache(barcode);
 
         CREATE TABLE IF NOT EXISTS custom_recipes (
-          id TEXT PRIMARY KEY,
+          scope TEXT NOT NULL DEFAULT '',
+          id TEXT NOT NULL,
           name TEXT NOT NULL,
           created_at INTEGER NOT NULL,
-          data TEXT NOT NULL
+          data TEXT NOT NULL,
+          PRIMARY KEY (scope, id)
         );
 
         CREATE TABLE IF NOT EXISTS user_goals (
-          id TEXT PRIMARY KEY,
+          scope TEXT NOT NULL DEFAULT '',
+          id TEXT NOT NULL,
           updated_at INTEGER NOT NULL,
-          data TEXT NOT NULL
+          data TEXT NOT NULL,
+          PRIMARY KEY (scope, id)
         );
 
         CREATE TABLE IF NOT EXISTS weight_logs (
-          id TEXT PRIMARY KEY,
+          scope TEXT NOT NULL DEFAULT '',
+          id TEXT NOT NULL,
           date TEXT NOT NULL,
           recorded_at TEXT NOT NULL,
           created_at INTEGER NOT NULL,
           updated_at INTEGER NOT NULL,
-          data TEXT NOT NULL
+          data TEXT NOT NULL,
+          PRIMARY KEY (scope, id)
         );
-        CREATE INDEX IF NOT EXISTS idx_weight_logs_date_recorded ON weight_logs(date DESC, recorded_at DESC, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_weight_logs_scope_date_recorded ON weight_logs(scope, date DESC, recorded_at DESC, created_at DESC);
 
         CREATE TABLE IF NOT EXISTS pinned_foods (
-          id TEXT PRIMARY KEY,
+          scope TEXT NOT NULL DEFAULT '',
+          id TEXT NOT NULL,
           kind TEXT NOT NULL,
           ref_id TEXT NOT NULL,
           pinned_at INTEGER NOT NULL,
-          data TEXT NOT NULL
+          data TEXT NOT NULL,
+          PRIMARY KEY (scope, id)
         );
 
         CREATE TABLE IF NOT EXISTS tombstones (
-          id TEXT PRIMARY KEY,
+          scope TEXT NOT NULL DEFAULT '',
+          id TEXT NOT NULL,
           table_name TEXT NOT NULL,
           record_id TEXT NOT NULL,
-          deleted_at INTEGER NOT NULL
+          deleted_at INTEGER NOT NULL,
+          PRIMARY KEY (scope, id)
         );
-        CREATE INDEX IF NOT EXISTS idx_tombstones_table_record ON tombstones(table_name, record_id);
+        CREATE INDEX IF NOT EXISTS idx_tombstones_table_record ON tombstones(scope, table_name, record_id);
         CREATE INDEX IF NOT EXISTS idx_tombstones_deleted_at ON tombstones(deleted_at);
 
         CREATE TABLE IF NOT EXISTS server_metadata (
@@ -275,17 +300,20 @@ function getRecordTimestamp(item: {
 
 function buildPreparedPut(
   table: CentralTableName,
-  rawItem: unknown
+  rawItem: unknown,
+  profileId: string
 ): { id: string; stmt: InStatement } {
+  const scope = scopeForTable(table, profileId);
   switch (table) {
     case 'foodLogs': {
       const item = FoodLogEntrySchema.parse(rawItem);
       return {
         id: item.id,
         stmt: {
-          sql: `INSERT OR REPLACE INTO food_logs (id, date, meal_slot, food_id, created_at, data)
-                VALUES (?, ?, ?, ?, ?, ?)`,
+          sql: `INSERT OR REPLACE INTO food_logs (scope, id, date, meal_slot, food_id, created_at, data)
+                VALUES (?, ?, ?, ?, ?, ?, ?)`,
           args: [
+            scope,
             item.id,
             item.date,
             item.mealSlot ?? 'log',
@@ -301,9 +329,10 @@ function buildPreparedPut(
       return {
         id: item.id,
         stmt: {
-          sql: `INSERT OR REPLACE INTO foods_cache (id, barcode, source, name, updated_at, data)
-                VALUES (?, ?, ?, ?, ?, ?)`,
+          sql: `INSERT OR REPLACE INTO foods_cache (scope, id, barcode, source, name, updated_at, data)
+                VALUES (?, ?, ?, ?, ?, ?, ?)`,
           args: [
+            scope,
             item.id,
             item.barcode ?? null,
             item.source,
@@ -319,9 +348,9 @@ function buildPreparedPut(
       return {
         id: item.id,
         stmt: {
-          sql: `INSERT OR REPLACE INTO custom_recipes (id, name, created_at, data)
-                VALUES (?, ?, ?, ?)`,
-          args: [item.id, item.name, item.createdAt, JSON.stringify(item)],
+          sql: `INSERT OR REPLACE INTO custom_recipes (scope, id, name, created_at, data)
+                VALUES (?, ?, ?, ?, ?)`,
+          args: [scope, item.id, item.name, item.createdAt, JSON.stringify(item)],
         },
       };
     }
@@ -330,9 +359,9 @@ function buildPreparedPut(
       return {
         id: item.id,
         stmt: {
-          sql: `INSERT OR REPLACE INTO user_goals (id, updated_at, data)
-                VALUES (?, ?, ?)`,
-          args: [item.id, item.updatedAt, JSON.stringify(item)],
+          sql: `INSERT OR REPLACE INTO user_goals (scope, id, updated_at, data)
+                VALUES (?, ?, ?, ?)`,
+          args: [scope, item.id, item.updatedAt, JSON.stringify(item)],
         },
       };
     }
@@ -341,9 +370,10 @@ function buildPreparedPut(
       return {
         id: item.id,
         stmt: {
-          sql: `INSERT OR REPLACE INTO weight_logs (id, date, recorded_at, created_at, updated_at, data)
-                VALUES (?, ?, ?, ?, ?, ?)`,
+          sql: `INSERT OR REPLACE INTO weight_logs (scope, id, date, recorded_at, created_at, updated_at, data)
+                VALUES (?, ?, ?, ?, ?, ?, ?)`,
           args: [
+            scope,
             item.id,
             item.date,
             item.recordedAt,
@@ -359,24 +389,32 @@ function buildPreparedPut(
       return {
         id: item.id,
         stmt: {
-          sql: `INSERT OR REPLACE INTO pinned_foods (id, kind, ref_id, pinned_at, data)
-                VALUES (?, ?, ?, ?, ?)`,
-          args: [item.id, item.kind, item.refId, item.pinnedAt, JSON.stringify(item)],
+          sql: `INSERT OR REPLACE INTO pinned_foods (scope, id, kind, ref_id, pinned_at, data)
+                VALUES (?, ?, ?, ?, ?, ?)`,
+          args: [scope, item.id, item.kind, item.refId, item.pinnedAt, JSON.stringify(item)],
         },
       };
     }
   }
 }
 
-function buildTombstoneUpsertStatement(tombstone: SyncTombstone): InStatement {
+function buildTombstoneUpsertStatement(
+  tombstone: SyncTombstone,
+  profileId: string
+): InStatement {
   const normalizedId = `${tombstone.tableName}:${tombstone.recordId}`;
+  const scope = scopeForTable(tombstone.tableName, profileId);
   return {
-    sql: `INSERT INTO tombstones (id, table_name, record_id, deleted_at)
-          VALUES (?, ?, ?, ?)
-          ON CONFLICT(id) DO UPDATE SET
+    sql: `INSERT INTO tombstones (scope, id, table_name, record_id, deleted_at)
+          VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT(scope, id) DO UPDATE SET
             deleted_at = MAX(tombstones.deleted_at, excluded.deleted_at)`,
-    args: [normalizedId, tombstone.tableName, tombstone.recordId, tombstone.deletedAt],
+    args: [scope, normalizedId, tombstone.tableName, tombstone.recordId, tombstone.deletedAt],
   };
+}
+
+function scopeArg(table: CentralTableName, profileId: string): string {
+  return scopeForTable(table, profileId);
 }
 
 function parseJsonRows<T>(
@@ -393,7 +431,9 @@ function parseJsonRows<T>(
   return results;
 }
 
-export async function getAllCentralTables(): Promise<AllCentralTablesResult> {
+export async function getAllCentralTables(
+  profileId: string = DEFAULT_PROFILE_ID
+): Promise<AllCentralTablesResult> {
   await ensureServerSchema();
   const client = getLibsqlClient();
   const cutoff = Date.now() - TOMBSTONE_RETENTION_MS;
@@ -407,17 +447,35 @@ export async function getAllCentralTables(): Promise<AllCentralTablesResult> {
     pinnedFoodsRes,
     tombstonesRes,
   ] = await Promise.all([
-    client.execute('SELECT data FROM food_logs ORDER BY created_at ASC'),
-    client.execute('SELECT data FROM foods_cache ORDER BY updated_at DESC'),
-    client.execute('SELECT data FROM custom_recipes ORDER BY created_at ASC'),
-    client.execute('SELECT data FROM user_goals ORDER BY updated_at DESC'),
-    client.execute(
-      'SELECT data FROM weight_logs ORDER BY date DESC, recorded_at DESC, created_at DESC'
-    ),
-    client.execute('SELECT data FROM pinned_foods ORDER BY pinned_at DESC'),
     client.execute({
-      sql: 'SELECT id, table_name, record_id, deleted_at FROM tombstones WHERE deleted_at >= ? ORDER BY deleted_at DESC',
-      args: [cutoff],
+      sql: 'SELECT data FROM food_logs WHERE scope = ? ORDER BY created_at ASC',
+      args: [scopeArg('foodLogs', profileId)],
+    }),
+    client.execute({
+      sql: 'SELECT data FROM foods_cache WHERE scope = ? ORDER BY updated_at DESC',
+      args: [scopeArg('foodsCache', profileId)],
+    }),
+    client.execute({
+      sql: 'SELECT data FROM custom_recipes WHERE scope = ? ORDER BY created_at ASC',
+      args: [scopeArg('customRecipes', profileId)],
+    }),
+    client.execute({
+      sql: 'SELECT data FROM user_goals WHERE scope = ? ORDER BY updated_at DESC',
+      args: [scopeArg('userGoals', profileId)],
+    }),
+    client.execute({
+      sql: 'SELECT data FROM weight_logs WHERE scope = ? ORDER BY date DESC, recorded_at DESC, created_at DESC',
+      args: [scopeArg('weightLogs', profileId)],
+    }),
+    client.execute({
+      sql: 'SELECT data FROM pinned_foods WHERE scope = ? ORDER BY pinned_at DESC',
+      args: [scopeArg('pinnedFoods', profileId)],
+    }),
+    client.execute({
+      sql: `SELECT id, table_name, record_id, deleted_at FROM tombstones
+            WHERE deleted_at >= ? AND scope IN (?, ?)
+            ORDER BY deleted_at DESC`,
+      args: [cutoff, profileId, SHARED_SCOPE],
     }),
   ]);
 
@@ -487,18 +545,21 @@ export async function getAllCentralTables(): Promise<AllCentralTablesResult> {
 }
 
 export async function getLatestWeightLog(
-  date?: string
+  date?: string,
+  profileId: string = DEFAULT_PROFILE_ID
 ): Promise<WeightLogEntry | null> {
   await ensureServerSchema();
   const client = getLibsqlClient();
+  const scope = scopeArg('weightLogs', profileId);
   const res = date
     ? await client.execute({
-        sql: 'SELECT data FROM weight_logs WHERE date = ? ORDER BY recorded_at DESC, created_at DESC LIMIT 1',
-        args: [date],
+        sql: 'SELECT data FROM weight_logs WHERE scope = ? AND date = ? ORDER BY recorded_at DESC, created_at DESC LIMIT 1',
+        args: [scope, date],
       })
-    : await client.execute(
-        'SELECT data FROM weight_logs ORDER BY date DESC, recorded_at DESC, created_at DESC LIMIT 1'
-      );
+    : await client.execute({
+        sql: 'SELECT data FROM weight_logs WHERE scope = ? ORDER BY date DESC, recorded_at DESC, created_at DESC LIMIT 1',
+        args: [scope],
+      });
   const row = res.rows[0] as Record<string, unknown> | undefined;
   if (!row || typeof row.data !== 'string') {
     return null;
@@ -550,13 +611,19 @@ export async function applyTableMutation(
     throw new Error(`Unsupported table: ${String(input.table)}`);
   }
 
+  const profileId = input.profileId ?? DEFAULT_PROFILE_ID;
+  const scope = scopeArg(input.table, profileId);
+
   if (input.op === 'clear') {
+    // Clearing a shared table from one device must not wipe the whole
+    // household's foods or recipes, so only personal tables honour 'clear'.
+    if (SHARED_TABLES.has(input.table)) return;
     await client.batch(
       [
-        `DELETE FROM ${sqlTable}`,
+        { sql: `DELETE FROM ${sqlTable} WHERE scope = ?`, args: [scope] },
         {
-          sql: 'DELETE FROM tombstones WHERE table_name = ?',
-          args: [input.table],
+          sql: 'DELETE FROM tombstones WHERE table_name = ? AND scope = ?',
+          args: [input.table, scope],
         },
       ],
       'write'
@@ -578,16 +645,19 @@ export async function applyTableMutation(
     const stmts: InStatement[] = [];
     for (const key of keys) {
       stmts.push({
-        sql: `DELETE FROM ${sqlTable} WHERE id = ?`,
-        args: [key],
+        sql: `DELETE FROM ${sqlTable} WHERE scope = ? AND id = ?`,
+        args: [scope, key],
       });
       stmts.push(
-        buildTombstoneUpsertStatement({
-          id: `${input.table}:${key}`,
-          tableName: input.table,
-          recordId: key,
-          deletedAt,
-        })
+        buildTombstoneUpsertStatement(
+          {
+            id: `${input.table}:${key}`,
+            tableName: input.table,
+            recordId: key,
+            deletedAt,
+          },
+          profileId
+        )
       );
     }
     await client.batch(stmts, 'write');
@@ -601,9 +671,10 @@ export async function applyTableMutation(
     const stmts: InStatement[] = [];
 
     if (input.table === 'userGoals') {
-      const existingRes = await client.execute(
-        'SELECT id, updated_at FROM user_goals'
-      );
+      const existingRes = await client.execute({
+        sql: 'SELECT id, updated_at FROM user_goals WHERE scope = ?',
+        args: [scope],
+      });
       const existingMap = new Map<string, number>();
       for (const row of existingRes.rows as Array<Record<string, unknown>>) {
         if (typeof row.id === 'string') {
@@ -621,20 +692,20 @@ export async function applyTableMutation(
         ) {
           continue;
         }
-        const prepared = buildPreparedPut('userGoals', parsedGoal);
+        const prepared = buildPreparedPut('userGoals', parsedGoal, profileId);
         stmts.push(prepared.stmt);
         stmts.push({
-          sql: 'DELETE FROM tombstones WHERE id = ?',
-          args: [`userGoals:${prepared.id}`],
+          sql: 'DELETE FROM tombstones WHERE scope = ? AND id = ?',
+          args: [scope, `userGoals:${prepared.id}`],
         });
       }
     } else {
       for (const rawItem of values) {
-        const prepared = buildPreparedPut(input.table, rawItem);
+        const prepared = buildPreparedPut(input.table, rawItem, profileId);
         stmts.push(prepared.stmt);
         stmts.push({
-          sql: 'DELETE FROM tombstones WHERE id = ?',
-          args: [`${input.table}:${prepared.id}`],
+          sql: 'DELETE FROM tombstones WHERE scope = ? AND id = ?',
+          args: [scope, `${input.table}:${prepared.id}`],
         });
       }
     }
@@ -650,7 +721,8 @@ export async function applyTableMutation(
 
 export async function syncCentralTables(
   incomingTables: unknown,
-  mode: 'merge' | 'replace'
+  mode: 'merge' | 'replace',
+  profileId: string = DEFAULT_PROFILE_ID
 ): Promise<AllCentralTablesResult> {
   await ensureServerSchema();
   const client = getLibsqlClient();
@@ -660,19 +732,20 @@ export async function syncCentralTables(
   const stmts: InStatement[] = [];
 
   if (mode === 'replace') {
-    stmts.push(
-      'DELETE FROM food_logs',
-      'DELETE FROM foods_cache',
-      'DELETE FROM custom_recipes',
-      'DELETE FROM user_goals',
-      'DELETE FROM weight_logs',
-      'DELETE FROM pinned_foods',
-      'DELETE FROM tombstones'
-    );
+    // Replace this person's personal data wholesale. Shared tables (foods,
+    // recipes) are only upserted so a restore never deletes what the rest of
+    // the household added.
+    for (const tableName of PERSONAL_TABLES) {
+      stmts.push({
+        sql: `DELETE FROM ${SQL_TABLE_MAP[tableName]} WHERE scope = ?`,
+        args: [profileId],
+      });
+    }
+    stmts.push({ sql: 'DELETE FROM tombstones WHERE scope = ?', args: [profileId] });
 
     for (const tableName of DATA_TABLE_NAMES) {
       for (const item of tables[tableName]) {
-        stmts.push(buildPreparedPut(tableName, item).stmt);
+        stmts.push(buildPreparedPut(tableName, item, profileId).stmt);
       }
     }
 
@@ -686,10 +759,11 @@ export async function syncCentralTables(
       }
     }
     for (const tomb of activeTombstones.values()) {
-      stmts.push(buildTombstoneUpsertStatement(tomb));
+      if (SHARED_TABLES.has(tomb.tableName)) continue;
+      stmts.push(buildTombstoneUpsertStatement(tomb, profileId));
     }
   } else {
-    const existing = await getAllCentralTables();
+    const existing = await getAllCentralTables(profileId);
     const mergedTombstones = new Map<string, SyncTombstone>();
 
     for (const tomb of existing.tables.tombstones) {
@@ -727,8 +801,8 @@ export async function syncCentralTables(
 
         if (tomb && rowTs < tomb.deletedAt) {
           stmts.push({
-            sql: `DELETE FROM ${sqlTable} WHERE id = ?`,
-            args: [existingRow.id],
+            sql: `DELETE FROM ${sqlTable} WHERE scope = ? AND id = ?`,
+            args: [scopeArg(tableName, profileId), existingRow.id],
           });
           continue;
         }
@@ -779,13 +853,16 @@ export async function syncCentralTables(
           survivingUpdatedAt[tableName].set(incomingRow.id, incomingTs);
         }
 
-        stmts.push(buildPreparedPut(tableName, incomingRow).stmt);
+        stmts.push(buildPreparedPut(tableName, incomingRow, profileId).stmt);
       }
     }
 
-    stmts.push('DELETE FROM tombstones');
+    stmts.push({
+      sql: 'DELETE FROM tombstones WHERE scope IN (?, ?)',
+      args: [profileId, SHARED_SCOPE],
+    });
     for (const tomb of mergedTombstones.values()) {
-      stmts.push(buildTombstoneUpsertStatement(tomb));
+      stmts.push(buildTombstoneUpsertStatement(tomb, profileId));
     }
   }
 
@@ -793,5 +870,38 @@ export async function syncCentralTables(
     await client.batch(stmts, 'write');
   }
 
-  return getAllCentralTables();
+  return getAllCentralTables(profileId);
+}
+
+export interface HouseholdDaySnapshot {
+  entries: FoodLogEntry[];
+  goals: UserGoals | null;
+}
+
+/** Read-only view of one household member's diary for a single day. */
+export async function getHouseholdDay(
+  profileId: string,
+  date: string
+): Promise<HouseholdDaySnapshot> {
+  await ensureServerSchema();
+  const client = getLibsqlClient();
+  const [entriesRes, goalsRes] = await Promise.all([
+    client.execute({
+      sql: 'SELECT data FROM food_logs WHERE scope = ? AND date = ? ORDER BY created_at ASC',
+      args: [scopeArg('foodLogs', profileId), date],
+    }),
+    client.execute({
+      sql: 'SELECT data FROM user_goals WHERE scope = ? ORDER BY updated_at DESC LIMIT 1',
+      args: [scopeArg('userGoals', profileId)],
+    }),
+  ]);
+  const entries = parseJsonRows(
+    entriesRes.rows as Array<Record<string, unknown>>,
+    FoodLogEntrySchema
+  ) as FoodLogEntry[];
+  const goals = parseJsonRows(
+    goalsRes.rows as Array<Record<string, unknown>>,
+    UserGoalsSchema
+  ) as UserGoals[];
+  return { entries, goals: goals[0] ?? null };
 }

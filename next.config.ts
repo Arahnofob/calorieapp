@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
       "./public/data/catalog-manifest.json",
     ],
   },
+  // The Diary tab was removed (it repeated Today); old links land on Today.
+  async redirects() {
+    return [{ source: "/log", destination: "/", permanent: false }];
+  },
   turbopack: {
     rules: {
       "*.css": {

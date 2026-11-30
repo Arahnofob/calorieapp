@@ -1,30 +1,49 @@
 const fs = require('fs');
-const { BASE, OUT, check, assert, newPhone, text, kcalOf } = require('./helpers.cjs');
+const { BASE, OUT, PASSWORD, check, assert, newPhone, text, kcalOf } = require('./helpers.cjs');
 
 module.exports = async function part2({ browser, page, errA }) {
   const A = 'Alex';
   const nav = (name) => page.getByTestId('bottom-nav').getByText(name, { exact: true }).click();
 
-  // ---------------------------------------------------------------- Diary
-  await check(A, 'Diary lists today and copies to the next day', page, async () => {
-    const todayKcal = await kcalOf(page);
-    await nav('Diary');
-    await page.getByText('Logged Entries').waitFor();
-    await page.getByRole('button', { name: /next day/i }).click();
-    await page.getByRole('button', { name: /Copy Yesterday/i }).first().click();
-    await page.waitForTimeout(1200);
-    const body = await text(page.locator('body'));
-    const m = body.match(/Daily Consumed ([\d,]+)/);
-    assert(m && Number(m[1].replace(/,/g, '')) === todayKcal, `copied ${m && m[1]} vs ${todayKcal}`);
+  // ---------------------------------------------------------------- Copy & Diary removal
+  await check(A, 'copy yesterday\'s breakfast onto the next day from Today, then undo', page, async () => {
+    const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+    await page.getByTestId('week-strip').getByRole('button', { name: tomorrow }).click();
+    await page.getByTestId('meal-breakfast-copy').click();
+    await page.waitForTimeout(800);
+    const copied = await text(page.getByTestId('meal-breakfast'));
+    assert(/oat|banana/i.test(copied), 'not copied: ' + copied);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await page.waitForTimeout(800);
+    assert(!/oat|banana/i.test(await text(page.getByTestId('meal-breakfast'))), 'undo did not remove the copy');
+    await page.goto(BASE + '/');
+    await page.getByTestId('calories-card').waitFor();
   });
-  await check(A, 'Diary multi-select delete clears the copied day', page, async () => {
-    await page.getByRole('button', { name: /^Select$/ }).click();
-    await page.getByRole('button', { name: /Select All/ }).click();
-    await page.getByRole('button', { name: /Delete Selected/ }).click();
-    await page.waitForTimeout(1000);
-    const body = await text(page.locator('body'));
-    assert(/Daily Consumed 0\b/.test(body), body.match(/Daily Consumed [\d,]+/)?.[0]);
-    await page.getByRole('button', { name: /previous day/i }).click();
+  await check(A, 'no Diary tab; old /log links open Today', page, async () => {
+    assert(!/Diary/.test(await text(page.getByTestId('bottom-nav'))), 'Diary still in nav');
+    await page.goto(BASE + '/log');
+    await page.getByTestId('calories-card').waitFor({ timeout: 10000 });
+    assert(new URL(page.url()).pathname === '/', 'not redirected: ' + page.url());
+  });
+
+  // ---------------------------------------------------------------- Burned calories
+  await check(A, 'burned calories from the Apple Health Shortcut show on Today and in Settings', page, async () => {
+    const res = await page.request.post(`${BASE}/api/activity?profile=p1&tz=America/Toronto`, {
+      headers: { authorization: `Bearer ${PASSWORD}`, 'content-type': 'application/json' },
+      data: { activeKcal: '412,5', restingKcal: 1650 },
+    });
+    assert(res.ok(), 'shortcut POST failed: ' + res.status());
+    await page.reload();
+    const burned = page.getByTestId('burned-calories');
+    await burned.waitFor({ timeout: 10000 });
+    const t = await text(burned);
+    assert(/Burned 2,063 kcal/.test(t) && /active 413/.test(t), 'burned row: ' + t);
+    await page.getByTestId('profile-button').click();
+    await page.getByText('Sync & AI', { exact: true }).first().click();
+    const status = await text(page.getByTestId('burned-status'));
+    assert(/Connected/.test(status) && /413/.test(status), 'settings status: ' + status);
+    await nav('Today');
+    return t;
   });
 
   // ---------------------------------------------------------------- Recipes & custom food
@@ -105,6 +124,8 @@ module.exports = async function part2({ browser, page, errA }) {
     const card = sam.page.getByTestId('partner-day-card');
     await card.waitFor({ timeout: 8000 });
     assert(/Alex's day/.test(await text(card)), await text(card));
+    await sam.page.waitForTimeout(1000);
+    assert((await sam.page.getByTestId('burned-calories').count()) === 0, "Sam sees Alex's burned calories");
   });
   await check(B, 'shared recipe and custom food are visible', sam.page, async () => {
     await sam.page.getByTestId('bottom-nav').getByText('Recipes', { exact: true }).click();

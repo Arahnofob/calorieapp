@@ -14,6 +14,7 @@ import { AiHealthStatusCard } from "@/components/settings/ai-health-status-card"
 import { CentralDbStatusCard } from "@/components/settings/central-db-status-card";
 import { FoodCatalogCard } from "@/components/settings/food-catalog-card";
 import { AppleHealthShortcutCard } from "@/components/settings/apple-health-shortcut-card";
+import { BurnedCaloriesCard } from "@/components/settings/burned-calories-card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { HouseholdCard } from "@/components/household/household-card";
 import {
@@ -173,6 +174,15 @@ export default function SettingsPage() {
             {/* AI Vision & OCR Service */}
             <div className={activeTab === "integrations" ? "block" : "hidden lg:block"}>
               <AiHealthStatusCard />
+            </div>
+
+            {/* Burned calories from Apple Health (iOS Shortcut) */}
+            <div
+              className={`md:col-span-2 lg:col-span-1 ${
+                activeTab === "integrations" ? "block" : "hidden lg:block"
+              }`}
+            >
+              <BurnedCaloriesCard />
             </div>
 
             {/* Apple Health iOS Shortcut Bridge */}

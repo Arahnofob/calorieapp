@@ -183,7 +183,7 @@ describe('AppShell', () => {
     });
   });
 
-  it('renders Today, Diary, Progress, Recipes in bottom nav and Log Weigh-In in quick actions dock', () => {
+  it('renders Today, Progress, Recipes (no Diary) in bottom nav and Log Weigh-In in quick actions dock', () => {
     const handleQuickAction = vi.fn();
     render(
       <AppShell onQuickAction={handleQuickAction}>
@@ -193,7 +193,7 @@ describe('AppShell', () => {
 
     const nav = screen.getByTestId('bottom-nav');
     expect(nav).toHaveTextContent(/today/i);
-    expect(nav).toHaveTextContent(/diary/i);
+    expect(nav).not.toHaveTextContent(/diary/i);
     expect(nav).toHaveTextContent(/progress/i);
     expect(nav).toHaveTextContent(/recipes/i);
     expect(nav).not.toHaveTextContent(/settings/i);

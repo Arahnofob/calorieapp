@@ -1,12 +1,22 @@
 'use client';
 
 import React from 'react';
+import { Flame } from 'lucide-react';
 import { tr, uiLocale } from '@/lib/i18n';
+import type { BurnedCalories } from '@/hooks/use-burned-calories';
 
 const fmt = (n: number) => Math.round(n).toLocaleString(uiLocale());
 
-/** "Calories: 1,190 kcal / 2,000 · 810 left" with one progress bar. */
-export function CaloriesCard({ consumed, target }: { consumed: number; target: number }) {
+/** "Calories: 1,190 kcal / 2,000 · 810 left" with one progress bar, plus calories burned from Apple Health. */
+export function CaloriesCard({
+  consumed,
+  target,
+  burned = null,
+}: {
+  consumed: number;
+  target: number;
+  burned?: BurnedCalories | null;
+}) {
   const remaining = target - consumed;
   const over = remaining < 0;
   const pct = target > 0 ? Math.min(100, (consumed / target) * 100) : 0;
@@ -37,6 +47,30 @@ export function CaloriesCard({ consumed, target }: { consumed: number; target: n
           style={{ width: `${pct}%`, background: over ? 'var(--neutral-over)' : 'var(--macro-calories)' }}
         />
       </div>
+      {burned && (
+        <div data-testid="burned-calories" className="mt-3.5 flex items-center gap-2 text-sm text-muted-foreground">
+          <Flame className="w-4 h-4 shrink-0 text-[var(--macro-calories)]" aria-hidden="true" />
+          {burned.restingKcal !== null ? (
+            <p className="min-w-0">
+              {tr('Burned')}{' '}
+              <span className="font-semibold text-foreground tabular-nums">
+                {fmt(burned.activeKcal + burned.restingKcal)} {tr('kcal')}
+              </span>
+              <span className="tabular-nums">
+                {' · '}
+                {tr('active')} {fmt(burned.activeKcal)}
+              </span>
+            </p>
+          ) : (
+            <p className="min-w-0">
+              {tr('Active calories')}{' '}
+              <span className="font-semibold text-foreground tabular-nums">
+                {fmt(burned.activeKcal)} {tr('kcal')}
+              </span>
+            </p>
+          )}
+        </div>
+      )}
     </section>
   );
 }

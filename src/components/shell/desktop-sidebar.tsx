@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import {
   LayoutGrid,
-  Apple,
   TrendingUp,
   UtensilsCrossed,
   Settings,
@@ -33,7 +32,6 @@ interface SidebarNavItem {
 
 const SIDEBAR_ITEMS: SidebarNavItem[] = [
   { label: "Today", href: "/", icon: LayoutGrid },
-  { label: "Diary", href: "/log", icon: Apple },
   { label: "Progress", href: "/trends", icon: TrendingUp },
   { label: "Recipes", href: "/recipes", icon: UtensilsCrossed },
   { label: "Settings", href: "/settings", icon: Settings },

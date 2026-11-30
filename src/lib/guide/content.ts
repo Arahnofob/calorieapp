@@ -37,6 +37,7 @@ const EN: GuideContent = {
       id: 'calories',
       title: 'Here are your calories',
       text: 'How much you’ve eaten today, your daily target, and how much is left. The bar fills up as you eat.',
+      tip: 'Calories burned from Apple Health appear under the bar: set it up once in Settings → Sync & AI.',
     },
     {
       id: 'macros',
@@ -93,6 +94,7 @@ const UK: GuideContent = {
       id: 'calories',
       title: 'Тут ваші калорії',
       text: 'Скільки ви з’їли сьогодні, ваша денна ціль і скільки залишилось. Смужка заповнюється, коли ви їсте.',
+      tip: 'Спалені калорії з Apple Health зʼявляються під смужкою: налаштуйте один раз у Налаштування → Синхронізація та ШІ.',
     },
     {
       id: 'macros',

@@ -21,7 +21,6 @@ import {
   UtensilsCrossed,
   X,
   Zap,
-  Apple,
 } from "lucide-react";
 import { useLoggerStore, formatHumanDate } from "@/stores/logger-store";
 import { useOptionalTheme } from "@/components/theme/theme-provider";
@@ -242,15 +241,6 @@ function CommandPaletteDialog() {
         hint: "/",
         href: "/",
         icon: LayoutGrid,
-        onSelect: closeAnd(() => {}),
-      },
-      {
-        id: "nav-log",
-        section: "Navigate",
-        label: "Go to Food Log",
-        hint: "/log",
-        href: "/log",
-        icon: Apple,
         onSelect: closeAnd(() => {}),
       },
       {

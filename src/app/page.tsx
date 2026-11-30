@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import Link from 'next/link';
+import { useBurnedCalories } from '@/hooks/use-burned-calories';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db/opencalory-db';
 import { getTodayIsoDate, useLoggerStore } from '@/stores/logger-store';
@@ -61,6 +61,7 @@ export default function HomePage() {
   const hideWhileLoading = loading ? 'invisible' : undefined;
 
   const showUndoToast = useLoggerStore((s) => s.showUndoToast);
+  const burned = useBurnedCalories(activeDate);
   const yesterdayIso = addDaysIso(activeDate, -1);
   const { dayLogs, yesterdayLogs, caloriesByDate, loggedDates } = useMemo(() => {
     const all = logs ?? [];
@@ -119,7 +120,7 @@ export default function HomePage() {
         </StaggerItem>
 
         <StaggerItem className={hideWhileLoading}>
-          <CaloriesCard consumed={summary.calories.consumed} target={summary.calories.target} />
+          <CaloriesCard consumed={summary.calories.consumed} target={summary.calories.target} burned={burned} />
         </StaggerItem>
 
         <StaggerItem className={hideWhileLoading}>
@@ -143,12 +144,7 @@ export default function HomePage() {
         )}
 
         <StaggerItem>
-          <div className="flex items-baseline justify-between pt-2 px-1">
-            <h2 className="text-[22px] font-bold tracking-tight text-foreground">{tr('Meals')}</h2>
-            <Link href="/log" className="text-[15px] font-semibold text-primary">
-              {tr('View diary')}
-            </Link>
-          </div>
+          <h2 className="pt-2 px-1 text-[22px] font-bold tracking-tight text-foreground">{tr('Meals')}</h2>
         </StaggerItem>
 
         {MEAL_SLOTS.map((slot) => (

@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { BookOpenText, ChefHat, House, Plus, TrendingUp } from "lucide-react";
+import { ChefHat, House, Plus, TrendingUp } from "lucide-react";
 import { SPRING_SNAPPY, triggerHaptic } from "@/lib/motion";
 import type { QuickActionType } from "./quick-action-dock";
 
@@ -22,7 +22,6 @@ interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { label: "Today", href: "/", icon: House },
-  { label: "Diary", href: "/log", icon: BookOpenText },
   { label: "Progress", href: "/trends", icon: TrendingUp },
   { label: "Recipes", href: "/recipes", icon: ChefHat },
 ];

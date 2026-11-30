@@ -7,7 +7,6 @@ import {
   Camera,
   ChefHat,
   House,
-  BookOpenText,
   Lightbulb,
   Plus,
   Ruler,
@@ -146,7 +145,6 @@ function Visual({ id, lang }: { id: GuideVisual; lang: Lang }) {
           <div className="flex items-center rounded-full bg-surface-sub p-1.5">
             {[
               { icon: House, label: tr('Today') },
-              { icon: BookOpenText, label: tr('Diary') },
               { icon: TrendingUp, label: tr('Progress'), active: true },
               { icon: ChefHat, label: tr('Recipes') },
             ].map(({ icon: Icon, label, active }) => (

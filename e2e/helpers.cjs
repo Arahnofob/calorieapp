@@ -67,4 +67,4 @@ const kcalOf = async (page) => {
   return m ? Number(m[1].replace(/[^\d]/g, '')) : NaN;
 };
 
-module.exports = { chromium, BASE, OUT, results, record, check, assert, newPhone, text, kcalOf };
+module.exports = { chromium, BASE, OUT, PASSWORD, results, record, check, assert, newPhone, text, kcalOf };

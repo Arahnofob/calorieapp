@@ -18,8 +18,10 @@ see where your weight trend is heading.
 - Macros, weight trends with an adaptive TDEE, recipes, and metric units (kg, g,
   kcal).
 - A clean, light Today screen: calories, macros, and Breakfast / Lunch /
-  Dinner / Snacks cards with a Log button each; tabs for Today, Diary, Progress
-  and Recipes, and a round + button.
+  Dinner / Snacks cards with a Log button each; tabs for Today, Progress and
+  Recipes, and a round + button.
+- Calories burned from Apple Health (active and resting energy), sent by an
+  iPhone Shortcut on a schedule: Settings → Sync & AI.
 - Six colour palettes (Sky, Citrus, Fresh, Berry, Lagoon, Graphite), each in
   light and dark: Settings → Data & Theme.
 - **Monthly body measurements** (waist, hips, chest, neck, upper arm, thigh,

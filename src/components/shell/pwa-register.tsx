@@ -8,7 +8,16 @@ export function PwaRegister() {
   useEffect(() => {
     // 1. Service Worker registration
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch((err) => {
+      // When a new version of the app takes over, reload once so the screen
+      // never mixes old and new code.
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener?.('controllerchange', () => {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        window.location.reload();
+      });
+      navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch((err) => {
         // Non-fatal, e.g. private browsing or unsupported environment
         console.debug('Service Worker registration skipped/failed:', err);
       });

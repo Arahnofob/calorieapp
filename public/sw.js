@@ -1,5 +1,5 @@
 // openCalory Vanilla PWA Service Worker (Zero-dependency, Next.js 16 Turbopack compatible)
-const CACHE_NAME = 'forkcast-v5';
+const CACHE_NAME = 'forkcast-v6';
 
 const PRECACHE_ASSETS = [
   '/',
@@ -68,6 +68,16 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('.wasm')
   ) {
     event.respondWith(fetch(event.request));
+    return;
+  }
+
+  // 1a. Next.js page data (RSC payloads requested when switching tabs): never
+  // cached. Serving these from cache showed old page content after a deploy.
+  if (
+    url.searchParams.has('_rsc') ||
+    (event.request.headers && event.request.headers.get('RSC') === '1') ||
+    (event.request.headers && event.request.headers.has('Next-Router-State-Tree'))
+  ) {
     return;
   }
 

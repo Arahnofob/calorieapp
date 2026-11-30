@@ -68,7 +68,9 @@ describe('Task 13: Manifest, Service Worker & PwaRegister', () => {
       const sw = fs.readFileSync(swPath, 'utf-8');
 
       // Version bump
-      expect(sw).toContain("CACHE_NAME = 'forkcast-v5'");
+      expect(sw).toContain("CACHE_NAME = 'forkcast-v6'");
+      // Page data for tab switches must never come from the cache (stale pages after deploys).
+      expect(sw).toContain("url.searchParams.has('_rsc')");
 
       // Precache assets
       const precacheMatch = sw.match(/const\s+PRECACHE_ASSETS\s*=\s*\[([\s\S]*?)\]/);
@@ -167,7 +169,7 @@ describe('Task 13: Manifest, Service Worker & PwaRegister', () => {
       });
 
       render(React.createElement(PwaRegister));
-      expect(registerMock).toHaveBeenCalledWith('/sw.js');
+      expect(registerMock).toHaveBeenCalledWith('/sw.js', { updateViaCache: 'none' });
     });
 
     it('does not display offline banner when online', () => {

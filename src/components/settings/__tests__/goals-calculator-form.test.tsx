@@ -6,7 +6,7 @@ import { GoalsCalculatorForm } from '../goals-calculator-form';
 import {
   DEFAULT_RDA_MICROS,
   calculateMifflinStJeorTargets,
-  computeWeeklyScheduleAverage,
+  buildCyclingPreset,
   ensureDefaultUserGoals,
 } from '@/lib/nutrition/goals';
 
@@ -186,7 +186,7 @@ describe('GoalsCalculatorForm', () => {
     });
   });
 
-  it('saves direct custom targets, shared goalDeltaKcal, weekly calorie cycling, and custom micro/extended targets', async () => {
+  it('saves direct custom targets, shared goalDeltaKcal, and custom micro/extended targets', async () => {
     render(<GoalsCalculatorForm />);
 
     // Switch to Custom Targets mode
@@ -213,14 +213,6 @@ describe('GoalsCalculatorForm', () => {
       target: { value: '-250' },
     });
 
-    // Open Weekly Calorie Cycling editor and enable cycling
-    fireEvent.click(screen.getByRole('button', { name: /weekly calorie cycling/i }));
-    fireEvent.click(screen.getByLabelText(/enable weekly calorie cycling/i));
-    fireEvent.click(screen.getByRole('button', { name: /higher weekend/i }));
-    fireEvent.change(screen.getByLabelText(/fri calories/i), {
-      target: { value: '2450' },
-    });
-
     // Open Custom Micronutrient Targets editor and customize Sodium + Caffeine
     fireEvent.click(screen.getByRole('button', { name: /custom micronutrient targets/i }));
     fireEvent.change(screen.getByLabelText(/sodium \(mg\)/i), {
@@ -235,17 +227,14 @@ describe('GoalsCalculatorForm', () => {
 
     await waitFor(async () => {
       const saved = await db.userGoals.get('active');
-      const expectedAvg = computeWeeklyScheduleAverage(saved!.weeklySchedule!);
       expect(saved?.targetMode).toBe('custom');
-      expect(saved?.dailyCalories).toBe(expectedAvg.calories);
-      expect(saved?.dailyCalories).toBe(2157);
-      expect(saved?.proteinG).toBe(expectedAvg.proteinG);
-      expect(saved?.carbsG).toBe(expectedAvg.carbsG);
-      expect(saved?.fatG).toBe(expectedAvg.fatG);
-      expect(saved?.fiberG).toBe(expectedAvg.fiberG);
+      expect(saved?.dailyCalories).toBe(2150);
+      expect(saved?.proteinG).toBe(165);
+      expect(saved?.carbsG).toBe(220);
+      expect(saved?.fatG).toBe(65);
+      expect(saved?.fiberG).toBe(32);
       expect(saved?.goalDeltaKcal).toBe(-250);
-      expect(saved?.weeklyCyclingEnabled).toBe(true);
-      expect(saved?.weeklySchedule?.fri?.calories).toBe(2450);
+      expect(saved?.weeklyCyclingEnabled).toBe(false);
       expect(saved?.micronutrientTargets?.sodiumMg).toBe(2000);
       expect(saved?.micronutrientTargets?.caffeineMg).toBe(300);
     });
@@ -343,10 +332,10 @@ describe('GoalsCalculatorForm', () => {
     });
   });
 
-  it('syncs weekly cycling average to Active Daily Targets and saved top-level dailyCalories when toggling and editing weekday rows', async () => {
+  it('drops a previously enabled weekly cycling schedule on save (feature removed)', async () => {
     await db.userGoals.put({
       id: 'active',
-      dailyCalories: 2350,
+      dailyCalories: 2400,
       proteinG: 175,
       carbsG: 255,
       fatG: 70,
@@ -356,39 +345,23 @@ describe('GoalsCalculatorForm', () => {
       targetMode: 'custom',
       goalDeltaKcal: 0,
       weightUnit: 'kg',
+      weeklyCyclingEnabled: true,
+      weeklySchedule: buildCyclingPreset({ calories: 2400, proteinG: 175, carbsG: 255, fatG: 70, fiberG: 33 }, 'even'),
       updatedAt: Date.now(),
     });
 
     render(<GoalsCalculatorForm />);
-
-    await waitFor(() => {
-      expect(screen.getByTestId('active-targets-calories')).toHaveTextContent(/2,350 kcal/i);
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: /weekly calorie cycling/i }));
-    fireEvent.click(screen.getByLabelText(/enable weekly calorie cycling/i));
-
-    // Initializes from active 2350 kcal (not 2000 kcal placeholder) even when hasSavedGoals is true
-    expect(screen.getByLabelText(/mon calories/i)).toHaveValue(2350);
-
-    // Edit Mon to 2700 -> 7-day average becomes (2350 * 6 + 2700) / 7 = 2400 kcal
-    fireEvent.change(screen.getByLabelText(/mon calories/i), { target: { value: '2700' } });
-
     await waitFor(() => {
       expect(screen.getByTestId('active-targets-calories')).toHaveTextContent(/2,400 kcal/i);
     });
+    expect(screen.queryByRole('button', { name: /weekly calorie cycling/i })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /save nutrition goals/i }));
-
     await waitFor(async () => {
       const saved = await db.userGoals.get('active');
-      const expectedAvg = computeWeeklyScheduleAverage(saved!.weeklySchedule!);
-      expect(expectedAvg.calories).toBe(2400);
       expect(saved?.dailyCalories).toBe(2400);
-      expect(saved?.proteinG).toBe(expectedAvg.proteinG);
-      expect(saved?.carbsG).toBe(expectedAvg.carbsG);
-      expect(saved?.fatG).toBe(expectedAvg.fatG);
-      expect(saved?.fiberG).toBe(expectedAvg.fiberG);
+      expect(saved?.weeklyCyclingEnabled).toBe(false);
+      expect(saved?.weeklySchedule).toBeUndefined();
     });
   });
 });

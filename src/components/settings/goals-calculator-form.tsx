@@ -11,7 +11,6 @@ import {
   Leaf,
   RefreshCw,
   ChevronDown,
-  CalendarRange,
   SlidersHorizontal,
   RotateCcw,
 } from 'lucide-react';
@@ -20,9 +19,6 @@ import {
   calculateMifflinStJeorTargets,
   DEFAULT_RDA_MICROS,
   ACTIVITY_LEVELS,
-  WEEKDAY_KEYS,
-  computeWeeklyScheduleAverage,
-  buildCyclingPreset,
 } from '@/lib/nutrition/goals';
 import {
   RDA_MICRONUTRIENT_METADATA,
@@ -34,7 +30,6 @@ import type {
   DailyMacroTargets,
   UserGoals,
   UserProfile,
-  WeekdayKey,
 } from '@/types/nutrition';
 import { NumericInput } from '@/components/ui/numeric-input';
 
@@ -45,16 +40,6 @@ const GOAL_RATE_PRESETS = [
   { value: 250, label: '+250' },
   { value: 500, label: '+500' },
 ];
-
-const WEEKDAY_LABELS: Record<WeekdayKey, string> = {
-  mon: 'Mon',
-  tue: 'Tue',
-  wed: 'Wed',
-  thu: 'Thu',
-  fri: 'Fri',
-  sat: 'Sat',
-  sun: 'Sun',
-};
 
 const EXTENDED_BOUND_KEYS = [
   'saturatedFatG',
@@ -119,13 +104,6 @@ export function GoalsCalculatorForm() {
     fiberG: 30,
   });
 
-  // Weekly Calorie Cycling state
-  const [cyclingExpanded, setCyclingExpanded] = useState(false);
-  const [weeklyCyclingEnabled, setWeeklyCyclingEnabled] = useState(false);
-  const [weeklySchedule, setWeeklySchedule] = useState<
-    Record<WeekdayKey, DailyMacroTargets> | null
-  >(null);
-
   // Custom Micronutrient & Extended Targets state
   const [microsExpanded, setMicrosExpanded] = useState(false);
   const [microTargets, setMicroTargets] = useState<Record<string, number>>(
@@ -179,18 +157,9 @@ export function GoalsCalculatorForm() {
           goals.goalDeltaKcal ?? goals.profile?.goalDeltaKcal ?? 0;
         setGoalDeltaKcal(resolvedDelta);
 
-        const cyclingEnabled = Boolean(goals.weeklyCyclingEnabled);
-        const loadedSchedule =
-          goals.weeklySchedule ??
-          (cyclingEnabled ? buildCyclingPreset(loadedActive, 'even') : null);
-        const syncedActive =
-          cyclingEnabled && loadedSchedule
-            ? computeWeeklyScheduleAverage(loadedSchedule)
-            : loadedActive;
-
-        setActiveTargets(syncedActive);
-        setWeeklyCyclingEnabled(cyclingEnabled);
-        setWeeklySchedule(loadedSchedule);
+        // Weekly calorie cycling was removed; dailyCalories already holds the
+        // weekly average for anyone who had it on, and the next save turns it off.
+        setActiveTargets(loadedActive);
         setMicroTargets({
           ...buildDefaultMicroTargets(),
           ...(goals.micronutrientTargets ?? {}),
@@ -221,22 +190,7 @@ export function GoalsCalculatorForm() {
     return toDailyMacroTargets(calculatedTargets);
   }, [targetMode, hasSavedGoals, activeTargets, calculatedTargets]);
 
-  const resolvedWeeklySchedule = useMemo(
-    () => weeklySchedule ?? buildCyclingPreset(baseTargets, 'even'),
-    [weeklySchedule, baseTargets]
-  );
-
-  const weeklyAverage = useMemo(
-    () => computeWeeklyScheduleAverage(resolvedWeeklySchedule),
-    [resolvedWeeklySchedule]
-  );
-
-  const effectiveTargets: DailyMacroTargets = useMemo(() => {
-    if (weeklyCyclingEnabled) {
-      return weeklyAverage;
-    }
-    return baseTargets;
-  }, [weeklyCyclingEnabled, weeklyAverage, baseTargets]);
+  const effectiveTargets = baseTargets;
 
   const macroEnergySum = useMemo(
     () =>
@@ -249,7 +203,7 @@ export function GoalsCalculatorForm() {
   );
 
   const formulaDiffersFromActive =
-    (hasSavedGoals || weeklyCyclingEnabled) &&
+    hasSavedGoals &&
     targetMode === 'calculator' &&
     (calculatedTargets.dailyCalories !== effectiveTargets.calories ||
       calculatedTargets.proteinG !== effectiveTargets.proteinG ||
@@ -269,53 +223,9 @@ export function GoalsCalculatorForm() {
   const handleRecalculateFromFormula = () => {
     const next = toDailyMacroTargets(calculatedTargets);
     setActiveTargets(next);
-    if (weeklyCyclingEnabled) {
-      setWeeklySchedule(buildCyclingPreset(next, 'even'));
-    }
     setRecalcNotice(true);
     triggerHaptic(8);
     setTimeout(() => setRecalcNotice(false), 2500);
-  };
-
-  const handleToggleCycling = (enabled: boolean) => {
-    setWeeklyCyclingEnabled(enabled);
-    if (enabled) {
-      const nextSchedule =
-        weeklySchedule ?? buildCyclingPreset(baseTargets, 'even');
-      setWeeklySchedule(nextSchedule);
-      setActiveTargets(computeWeeklyScheduleAverage(nextSchedule));
-    }
-    triggerHaptic(6);
-  };
-
-  const handleApplyCyclingPreset = (
-    preset: 'even' | 'weekend_plus_250' | 'training_split'
-  ) => {
-    const nextSchedule = buildCyclingPreset(effectiveTargets, preset);
-    setWeeklySchedule(nextSchedule);
-    setWeeklyCyclingEnabled(true);
-    setActiveTargets(computeWeeklyScheduleAverage(nextSchedule));
-    triggerHaptic(8);
-  };
-
-  const handleUpdateDayField = (
-    day: WeekdayKey,
-    field: keyof DailyMacroTargets,
-    rawValue: string
-  ) => {
-    const parsed = Math.max(0, Math.round(parseFloat(rawValue) || 0));
-    const baseSchedule = weeklySchedule ?? buildCyclingPreset(baseTargets, 'even');
-    const nextSchedule = {
-      ...baseSchedule,
-      [day]: {
-        ...baseSchedule[day],
-        [field]: parsed,
-      },
-    };
-    setWeeklySchedule(nextSchedule);
-    if (weeklyCyclingEnabled) {
-      setActiveTargets(computeWeeklyScheduleAverage(nextSchedule));
-    }
   };
 
   const handleUpdateCustomTargetField = (
@@ -328,11 +238,6 @@ export function GoalsCalculatorForm() {
       [field]: parsed,
     };
     setActiveTargets(nextTargets);
-    if (weeklyCyclingEnabled) {
-      setWeeklySchedule(buildCyclingPreset(nextTargets, 'even'));
-    } else {
-      setWeeklySchedule(null);
-    }
   };
 
   const handleUpdateMicroTarget = (key: string, rawValue: string) => {
@@ -366,10 +271,7 @@ export function GoalsCalculatorForm() {
         proteinPerKg,
       };
 
-      const targetsToSave = weeklyCyclingEnabled ? weeklyAverage : effectiveTargets;
-      const scheduleToSave = weeklyCyclingEnabled
-        ? resolvedWeeklySchedule
-        : existing?.weeklySchedule;
+      const targetsToSave = effectiveTargets;
 
       const updatedGoals: UserGoals = {
         ...(existing ?? {}),
@@ -384,8 +286,9 @@ export function GoalsCalculatorForm() {
         targetMode,
         goalDeltaKcal,
         weightUnit,
-        weeklyCyclingEnabled,
-        weeklySchedule: scheduleToSave,
+        // Weekly calorie cycling was removed: one target for every day.
+        weeklyCyclingEnabled: false,
+        weeklySchedule: undefined,
         profile,
         updatedAt: Date.now(),
       };
@@ -479,11 +382,6 @@ export function GoalsCalculatorForm() {
             {hasSavedGoals && lastCheckInAt && (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--macro-calories)]/15 text-[var(--macro-calories)]">
                 Coached
-              </span>
-            )}
-            {weeklyCyclingEnabled && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-card text-muted-foreground border border-border/50">
-                Cycling
               </span>
             )}
           </div>
@@ -940,180 +838,6 @@ export function GoalsCalculatorForm() {
             </div>
           </div>
         )}
-
-        {/* Collapsible Weekly Calorie Cycling Editor */}
-        <div className="rounded-2xl border border-border/50 bg-surface-sub/40 overflow-hidden">
-          <button
-            type="button"
-            aria-expanded={cyclingExpanded}
-            onClick={() => setCyclingExpanded((prev) => !prev)}
-            className="w-full flex items-center justify-between gap-2 px-3.5 py-3 text-left hover:bg-surface-sub/70 transition-colors"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <CalendarRange
-                className="w-4 h-4 text-[var(--macro-calories)] shrink-0"
-                aria-hidden="true"
-              />
-              <div>
-                <span className="text-xs font-semibold text-foreground">
-                  Weekly Calorie Cycling
-                </span>
-                <span className="block text-[11px] text-muted-foreground tabular-nums">
-                  {weeklyCyclingEnabled
-                    ? `Enabled · 7-day avg ${weeklyAverage.calories.toLocaleString()} kcal`
-                    : 'Optional Mon–Sun daily target schedule'}
-                </span>
-              </div>
-            </div>
-            <ChevronDown
-              className={`w-4 h-4 text-muted-foreground transition-transform duration-150 ${
-                cyclingExpanded ? 'rotate-180 text-foreground' : ''
-              }`}
-              aria-hidden="true"
-            />
-          </button>
-
-          {cyclingExpanded && (
-            <div className="px-3.5 pb-3.5 pt-2 border-t border-border/40 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
-                  <input
-                    id="goals-weekly-cycling"
-                    type="checkbox"
-                    checked={weeklyCyclingEnabled}
-                    onChange={(e) => handleToggleCycling(e.target.checked)}
-                    className="w-4 h-4 rounded accent-[var(--macro-calories)] cursor-pointer"
-                  />
-                  <span>Enable Weekly Calorie Cycling</span>
-                </label>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleApplyCyclingPreset('even')}
-                    className="px-2.5 py-1 rounded-full bg-card border border-border/50 hover:bg-surface-elevated text-[11px] font-medium text-foreground"
-                  >
-                    Even
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleApplyCyclingPreset('weekend_plus_250')}
-                    className="px-2.5 py-1 rounded-full bg-card border border-border/50 hover:bg-surface-elevated text-[11px] font-medium text-foreground"
-                  >
-                    Higher Weekend (+250 Fri/Sat)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleApplyCyclingPreset('training_split')}
-                    className="px-2.5 py-1 rounded-full bg-card border border-border/50 hover:bg-surface-elevated text-[11px] font-medium text-foreground"
-                  >
-                    Training Split
-                  </button>
-                </div>
-              </div>
-
-              {/* Live Weekly Average Banner */}
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-card border border-border/40 text-xs tabular-nums">
-                <span className="font-medium text-muted-foreground">
-                  Weekly Average
-                </span>
-                <div className="flex flex-wrap items-center gap-2.5 font-semibold">
-                  <span className="text-[var(--macro-calories)]">
-                    {weeklyAverage.calories.toLocaleString()} kcal
-                  </span>
-                  <span className="text-[var(--macro-protein)]">
-                    {weeklyAverage.proteinG}P
-                  </span>
-                  <span className="text-[var(--macro-carbs)]">
-                    {weeklyAverage.carbsG}C
-                  </span>
-                  <span className="text-[var(--macro-fat)]">
-                    {weeklyAverage.fatG}F
-                  </span>
-                  <span className="text-[var(--macro-fiber)]">
-                    {weeklyAverage.fiberG}g fib
-                  </span>
-                </div>
-              </div>
-
-              {/* Mon-Sun Editable Rows */}
-              <div className="space-y-1.5">
-                <div className="grid grid-cols-6 gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  <span>Day</span>
-                  <span>kcal</span>
-                  <span>P (g)</span>
-                  <span>C (g)</span>
-                  <span>F (g)</span>
-                  <span>Fib (g)</span>
-                </div>
-                {WEEKDAY_KEYS.map((day) => {
-                  const row = resolvedWeeklySchedule[day];
-                  const label = WEEKDAY_LABELS[day];
-                  return (
-                    <div
-                      key={day}
-                      className="grid grid-cols-6 gap-1.5 items-center"
-                    >
-                      <span className="text-xs font-semibold text-foreground px-1">
-                        {label}
-                      </span>
-                      <input
-                        type="number"
-                        aria-label={`${label} calories`}
-                        min={0}
-                        value={row.calories}
-                        onChange={(e) =>
-                          handleUpdateDayField(day, 'calories', e.target.value)
-                        }
-                        className="w-full h-8 px-2 text-xs tabular-nums rounded-lg bg-card border border-border/50 text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                      />
-                      <input
-                        type="number"
-                        aria-label={`${label} protein`}
-                        min={0}
-                        value={row.proteinG}
-                        onChange={(e) =>
-                          handleUpdateDayField(day, 'proteinG', e.target.value)
-                        }
-                        className="w-full h-8 px-2 text-xs tabular-nums rounded-lg bg-card border border-border/50 text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                      />
-                      <input
-                        type="number"
-                        aria-label={`${label} carbs`}
-                        min={0}
-                        value={row.carbsG}
-                        onChange={(e) =>
-                          handleUpdateDayField(day, 'carbsG', e.target.value)
-                        }
-                        className="w-full h-8 px-2 text-xs tabular-nums rounded-lg bg-card border border-border/50 text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                      />
-                      <input
-                        type="number"
-                        aria-label={`${label} fat`}
-                        min={0}
-                        value={row.fatG}
-                        onChange={(e) =>
-                          handleUpdateDayField(day, 'fatG', e.target.value)
-                        }
-                        className="w-full h-8 px-2 text-xs tabular-nums rounded-lg bg-card border border-border/50 text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                      />
-                      <input
-                        type="number"
-                        aria-label={`${label} fiber`}
-                        min={0}
-                        value={row.fiberG}
-                        onChange={(e) =>
-                          handleUpdateDayField(day, 'fiberG', e.target.value)
-                        }
-                        className="w-full h-8 px-2 text-xs tabular-nums rounded-lg bg-card border border-border/50 text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
 
         {/* Collapsible Custom Micronutrient & Extended Targets Editor */}
         <div className="rounded-2xl border border-border/50 bg-surface-sub/40 overflow-hidden">

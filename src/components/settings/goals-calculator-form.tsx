@@ -36,6 +36,7 @@ import type {
   UserProfile,
   WeekdayKey,
 } from '@/types/nutrition';
+import { NumericInput } from '@/components/ui/numeric-input';
 
 const GOAL_RATE_PRESETS = [
   { value: -500, label: '-500' },
@@ -577,20 +578,14 @@ export function GoalsCalculatorForm() {
                   </button>
                 );
               })}
-              <input
-                id="goals-rate-delta"
-                aria-label="Goal Rate (kcal/day)"
-                type="number"
-                step={50}
-                min={-1500}
-                max={1500}
-                value={goalDeltaKcal}
-                onChange={(e) => {
-                  const parsed = parseInt(e.target.value, 10);
-                  setGoalDeltaKcal(Number.isFinite(parsed) ? parsed : 0);
-                }}
-                className="w-24 h-8 px-2.5 text-xs tabular-nums rounded-xl bg-card border border-border/50 focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
-              />
+              <NumericInput
+                  id="goals-rate-delta"
+                  aria-label="Goal Rate (kcal/day)"
+                  value={goalDeltaKcal}
+                  onValueChange={setGoalDeltaKcal}
+                  allowNegative min={-1500} max={1500}
+                  className="w-24 h-8 px-2.5 text-xs tabular-nums rounded-xl bg-card border border-border/50 focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                />
             </div>
           </div>
 
@@ -668,16 +663,12 @@ export function GoalsCalculatorForm() {
                 >
                   Age (years)
                 </label>
-                <input
+                <NumericInput
                   id="goals-age"
                   aria-label="Age"
-                  type="number"
-                  min={12}
-                  max={120}
-                  value={age || ''}
-                  onChange={(e) =>
-                    setAge(Math.max(1, parseInt(e.target.value, 10) || 0))
-                  }
+                  value={age}
+                  onValueChange={setAge}
+                  min={1} max={120}
                   onBlur={() => setTouched((prev) => ({ ...prev, age: true }))}
                   className="w-full h-10 px-3.5 text-base sm:text-sm tabular-nums rounded-xl bg-surface-sub focus:outline-none focus:ring-2 focus:ring-ring text-foreground transition-shadow"
                 />
@@ -695,20 +686,13 @@ export function GoalsCalculatorForm() {
                 >
                   Weight (kg)
                 </label>
-                <input
+                <NumericInput
                   id="goals-weight"
                   aria-label="Weight"
-                  type="number"
-                  step="0.5"
-                  min={30}
-                  max={300}
-                  value={weightKg || ''}
-                  onChange={(e) =>
-                    setWeightKg(Math.max(1, parseFloat(e.target.value) || 0))
-                  }
-                  onBlur={() =>
-                    setTouched((prev) => ({ ...prev, weightKg: true }))
-                  }
+                  value={weightKg}
+                  onValueChange={setWeightKg}
+                  onBlur={() => setTouched((prev) => ({ ...prev, weightKg: true }))}
+                  decimal min={1} max={500}
                   className="w-full h-10 px-3.5 text-base sm:text-sm tabular-nums rounded-xl bg-surface-sub focus:outline-none focus:ring-2 focus:ring-ring text-foreground transition-shadow"
                 />
                 {touched.weightKg && (weightKg < 30 || weightKg > 300) && (
@@ -725,19 +709,13 @@ export function GoalsCalculatorForm() {
                 >
                   Height (cm)
                 </label>
-                <input
+                <NumericInput
                   id="goals-height"
                   aria-label="Height"
-                  type="number"
-                  min={100}
-                  max={250}
-                  value={heightCm || ''}
-                  onChange={(e) =>
-                    setHeightCm(Math.max(1, parseInt(e.target.value, 10) || 0))
-                  }
-                  onBlur={() =>
-                    setTouched((prev) => ({ ...prev, heightCm: true }))
-                  }
+                  value={heightCm}
+                  onValueChange={setHeightCm}
+                  onBlur={() => setTouched((prev) => ({ ...prev, heightCm: true }))}
+                  min={1} max={260}
                   className="w-full h-10 px-3.5 text-base sm:text-sm tabular-nums rounded-xl bg-surface-sub focus:outline-none focus:ring-2 focus:ring-ring text-foreground transition-shadow"
                 />
                 {touched.heightCm && (heightCm < 100 || heightCm > 250) && (
@@ -786,22 +764,13 @@ export function GoalsCalculatorForm() {
                     {proteinPerKg.toFixed(1)} g/kg
                   </span>
                 </div>
-                <input
+                <NumericInput
                   id="goals-protein-per-kg"
                   aria-label="Protein per kg"
-                  type="number"
-                  step="0.1"
-                  min={1.0}
-                  max={3.5}
-                  value={proteinPerKg || ''}
-                  onChange={(e) =>
-                    setProteinPerKg(
-                      Math.max(0.5, parseFloat(e.target.value) || 0)
-                    )
-                  }
-                  onBlur={() =>
-                    setTouched((prev) => ({ ...prev, proteinPerKg: true }))
-                  }
+                  value={proteinPerKg}
+                  onValueChange={setProteinPerKg}
+                  onBlur={() => setTouched((prev) => ({ ...prev, proteinPerKg: true }))}
+                  decimal min={0.5} max={5}
                   className="w-full h-10 px-3.5 text-base sm:text-sm tabular-nums rounded-xl bg-surface-sub focus:outline-none focus:ring-2 focus:ring-ring text-foreground transition-shadow"
                 />
                 {touched.proteinPerKg &&

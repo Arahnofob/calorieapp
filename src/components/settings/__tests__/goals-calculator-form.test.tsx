@@ -70,9 +70,9 @@ describe('GoalsCalculatorForm', () => {
     render(<GoalsCalculatorForm />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/weight/i)).toHaveValue(85);
-      expect(screen.getByLabelText(/age/i)).toHaveValue(35);
-      expect(screen.getByLabelText(/height/i)).toHaveValue(182);
+      expect(screen.getByLabelText(/weight/i)).toHaveValue('85');
+      expect(screen.getByLabelText(/age/i)).toHaveValue('35');
+      expect(screen.getByLabelText(/height/i)).toHaveValue('182');
     });
   });
 
@@ -168,7 +168,7 @@ describe('GoalsCalculatorForm', () => {
     render(<GoalsCalculatorForm />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/weight/i)).toHaveValue(80);
+      expect(screen.getByLabelText(/weight/i)).toHaveValue('80');
     });
 
     fireEvent.click(

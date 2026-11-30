@@ -163,7 +163,7 @@ export function AiHealthStatusCard() {
             <div className="pt-1 text-[11px] text-[var(--neutral-over)] bg-card p-2.5 rounded-xl space-y-1">
               <p className="break-all">{status.error}</p>
               <p className="text-muted-foreground">
-                Verify <span className="font-mono">AI_BASE_URL</span>, <span className="font-mono">AI_API_KEY</span>, and <span className="font-mono">AI_MODEL</span> on your server, then retry Test Connection.
+                Check <span className="font-mono">ANTHROPIC_API_KEY</span> in your Vercel project settings (and that your Anthropic account has credit), then retry Test Connection.
               </p>
             </div>
           )}
@@ -181,11 +181,10 @@ export function AiHealthStatusCard() {
           <span className="text-[10px] text-muted-foreground hidden group-open:inline">Hide</span>
         </summary>
         <p className="pt-2 leading-relaxed">
-          Configured safely via server environment variables (<code className="text-[10px] bg-card px-1.5 py-0.5 rounded font-mono">.env.local</code>):{' '}
-          <span className="font-mono text-[10px] text-foreground">AI_BASE_URL</span>,{' '}
-          <span className="font-mono text-[10px] text-foreground">AI_API_KEY</span>,{' '}
-          <span className="font-mono text-[10px] text-foreground">AI_MODEL</span>, and optional{' '}
-          <span className="font-mono text-[10px] text-foreground">AI_CUSTOM_HEADERS</span>. Client browsers never store or expose credentials.
+          Powered by Claude. Set{' '}
+          <span className="font-mono text-[10px] text-foreground">ANTHROPIC_API_KEY</span> on the server (Vercel project settings); optionally{' '}
+          <span className="font-mono text-[10px] text-foreground">ANTHROPIC_MODEL</span> (default{' '}
+          <span className="font-mono text-[10px] text-foreground">claude-haiku-5-5</span>). The key stays on the server and never reaches your phone.
         </p>
       </details>
     </section>

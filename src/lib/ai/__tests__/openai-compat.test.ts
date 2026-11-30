@@ -1321,7 +1321,7 @@ describe('Task 9: AiHealthStatusCard Component', () => {
     render(React.createElement(AiHealthStatusCard));
 
     expect(screen.getByText(/ai meal & label scanning/i)).toBeInTheDocument();
-    expect(screen.getByText(/\.env\.local/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/ANTHROPIC_API_KEY/).length).toBeGreaterThan(0);
 
     // Wait for initial health check to complete
     await waitFor(() => {

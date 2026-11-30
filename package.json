@@ -16,6 +16,7 @@
     "food-db:dedup": "cargo run --release --manifest-path tools/catalog-dedup/Cargo.toml -- compact --input public/data/food-catalog.db.gz --output-gz public/data/food-catalog.db.gz --manifest public/data/catalog-manifest.json"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@base-ui/react": "^1.9.0",
     "@libsql/client": "^0.18.0",
     "@sqlite.org/sqlite-wasm": "^3.54.1-build1",

@@ -110,12 +110,17 @@ const PHOTO = process.env.E2E_PHOTO || path.join(__dirname, 'plate.jpg');
     const t = await text(page.getByTestId('meal-snacks'));
     assert(/granola/i.test(t), 'granola not logged: ' + t + ' (inputs ' + (await nums.count()) + ')');
   });
-  await check(A, 'AI photo + note (chips) → review → refine → Confirm & Log', page, async () => {
+  await check(A, 'AI photo + extra label photo + note (chips) → review → refine → Confirm & Log', page, async () => {
     await page.getByTestId('meal-dinner-log').click();
     await page.getByRole('button', { name: /AI Meal Scan/ }).first().click();
     await page.locator('input[type=file]').last().setInputFiles(PHOTO);
+    await page.getByTestId('add-extra-photo').locator('input[type=file]').setInputFiles(PHOTO);
+    await page.getByRole('button', { name: /Remove extra photo 1/ }).waitFor();
     await page.getByTestId('meal-context-chips').getByText('Half portion').click();
+    const scanReq = page.waitForRequest((r) => r.url().includes('/api/ai/meal-scan') && /"extraImages"/.test(r.postData() || ''));
     await page.getByRole('button', { name: /Analyze photo/ }).click();
+    const sent = JSON.parse((await scanReq).postData());
+    assert(sent.extraImages?.length === 1 && /^data:image\//.test(sent.extraImages[0]) && /^data:image\//.test(sent.imageDataUrl), 'extra photo not sent');
     await page.getByText('Varenyky with potato').first().waitFor({ timeout: 10000 });
     await page.getByPlaceholder(/remove the cheese/).fill('only half the varenyky, no sour cream');
     await page.getByRole('button', { name: /^Refine$/ }).click();

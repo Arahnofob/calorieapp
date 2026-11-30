@@ -54,10 +54,19 @@ const TEXT_MEAL_EXAMPLES = [
 
 const MEAL_SCAN_MAX_DIMENSION = 640;
 const MEAL_SCAN_JPEG_QUALITY = 0.72;
+/** Extra photos are often labels: keep enough resolution to read the small print. */
+const EXTRA_PHOTO_MAX_DIMENSION = 1024;
+const EXTRA_PHOTO_JPEG_QUALITY = 0.78;
+export const MAX_EXTRA_PHOTOS = 3;
+
+/** Short cache key for the extra photos (avoids using whole data URLs as keys). */
+function extraPhotosKey(extras: string[]): string {
+  return extras.map((e) => `${e.length}:${e.slice(-16)}`).join('|');
+}
 const CLIENT_SCAN_CACHE_LIMIT = 16;
 const SPECULATIVE_SCAN_DEBOUNCE_MS = 600;
 const MAX_SCAN_RETRY_ATTEMPTS = 2;
-const CLIENT_SCAN_TIMEOUT_MS = 35_000;
+const CLIENT_SCAN_TIMEOUT_MS = 45_000;
 const CLIENT_RETRY_BASE_DELAY_MS = 1500;
 const CLIENT_RETRY_MAX_DELAY_MS = 8000;
 const RETRYABLE_SCAN_STATUSES = new Set([408, 422, 429, 500, 502, 503, 504]);
@@ -246,6 +255,7 @@ export function AiMealScannerSheet({
   // Stage 1 Local State
   const [inputMode, setInputMode] = useState<'photo' | 'text'>('photo');
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
+  const [extraImages, setExtraImages] = useState<string[]>([]);
   const [contextPrompt, setContextPrompt] = useState<string>('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [retryAttempt, setRetryAttempt] = useState(0);
@@ -288,6 +298,7 @@ export function AiMealScannerSheet({
     setPrevDraft(aiDraft);
     if (aiDraft?.imageDataUrl) {
       setImageDataUrl(aiDraft.imageDataUrl);
+      setExtraImages(aiDraft.extraImages ?? []);
       setInputMode('photo');
     } else if (aiDraft && !aiDraft.imageDataUrl && aiDraft.contextPrompt) {
       setInputMode('text');
@@ -317,6 +328,7 @@ export function AiMealScannerSheet({
       if (!aiDraft) {
         setInputMode('photo');
         setImageDataUrl(null);
+        setExtraImages([]);
         setContextPrompt('');
       }
     }
@@ -334,11 +346,13 @@ export function AiMealScannerSheet({
     async (
       imgUrl: string | null,
       ctxPrompt: string,
-      speculative: boolean
+      speculative: boolean,
+      extras: string[] = []
     ): Promise<AiDraftItem[]> => {
       const trimmedImg = imgUrl ? imgUrl.trim() : '';
       const trimmedPrompt = ctxPrompt.trim();
-      const cacheKey = `${trimmedImg || 'text-only'}::${trimmedPrompt}`;
+      const extraPhotos = trimmedImg ? extras : [];
+      const cacheKey = `${trimmedImg || 'text-only'}::${trimmedPrompt}::${extraPhotosKey(extraPhotos)}`;
 
       const cached = scanCacheRef.current.get(cacheKey);
       if (cached) {
@@ -363,9 +377,17 @@ export function AiMealScannerSheet({
       const maxRetries = speculative ? 0 : MAX_SCAN_RETRY_ATTEMPTS;
 
       const promise = (async (): Promise<AiDraftItem[]> => {
-        const requestBody: { imageDataUrl?: string; contextPrompt?: string; language?: string } = {};
+        const requestBody: {
+          imageDataUrl?: string;
+          extraImages?: string[];
+          contextPrompt?: string;
+          language?: string;
+        } = {};
         if (trimmedImg) {
           requestBody.imageDataUrl = trimmedImg;
+        }
+        if (extraPhotos.length > 0) {
+          requestBody.extraImages = extraPhotos;
         }
         if (trimmedPrompt || trimmedImg) {
           requestBody.contextPrompt = trimmedPrompt;
@@ -540,7 +562,7 @@ export function AiMealScannerSheet({
     }
 
     const trimmed = contextPrompt.trim();
-    const cacheKey = `${imageDataUrl}::${trimmed}`;
+    const cacheKey = `${imageDataUrl}::${trimmed}::${extraPhotosKey(extraImages)}`;
     if (
       scanCacheRef.current.has(cacheKey) ||
       inFlightScanRef.current?.key === cacheKey
@@ -549,13 +571,13 @@ export function AiMealScannerSheet({
     }
 
     const timer = setTimeout(() => {
-      executeMealScan(imageDataUrl, trimmed, true).catch(() => {
+      executeMealScan(imageDataUrl, trimmed, true, extraImages).catch(() => {
         // Ignore speculative errors silently; user clicks Analyze Meal for explicit scan & error feedback
       });
     }, SPECULATIVE_SCAN_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [shouldSpeculate, open, showPreScanHitl, imageDataUrl, contextPrompt, executeMealScan]);
+  }, [shouldSpeculate, open, showPreScanHitl, imageDataUrl, contextPrompt, extraImages, executeMealScan]);
 
   // Escape key listener to close sheet (guarded when swap modal or recipe builder modal is open)
   useEffect(() => {
@@ -719,6 +741,26 @@ export function AiMealScannerSheet({
     }
   };
 
+  // Optional extra photos: a nutrition label, the sauce, the bread...
+  const handleExtraPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (files.length === 0) return;
+    try {
+      setScanError(null);
+      const room = MAX_EXTRA_PHOTOS - extraImages.length;
+      const compressed = await Promise.all(
+        files.slice(0, Math.max(0, room)).map((file) =>
+          compressImageToJpeg(file, EXTRA_PHOTO_MAX_DIMENSION, EXTRA_PHOTO_JPEG_QUALITY)
+        )
+      );
+      setExtraImages((prev) => [...prev, ...compressed].slice(0, MAX_EXTRA_PHOTOS));
+    } catch (err: unknown) {
+      console.error('Failed to compress extra photo:', err);
+      setScanError('Failed to process image. Please try again with another photo.');
+    }
+  };
+
   // Analyze meal POST /api/ai/meal-scan (Photo or Describe Meal text-only mode)
   const handleAnalyzeMeal = async () => {
     const trimmedContext = contextPrompt.trim();
@@ -729,10 +771,12 @@ export function AiMealScannerSheet({
     setScanError(null);
 
     try {
-      const itemsWithIds = await executeMealScan(effectiveImage, trimmedContext, false);
+      const extras = effectiveImage ? extraImages : [];
+      const itemsWithIds = await executeMealScan(effectiveImage, trimmedContext, false, extras);
 
       setAiDraft({
         imageDataUrl: effectiveImage,
+        extraImages: extras,
         contextPrompt: trimmedContext,
         items: itemsWithIds,
       });
@@ -752,6 +796,7 @@ export function AiMealScannerSheet({
   // Manual draft creation without photo
   const handleStartManualDraft = () => {
     setImageDataUrl(null);
+    setExtraImages([]);
     setContextPrompt('');
     setScanError(null);
     setAiDraft({
@@ -932,6 +977,7 @@ export function AiMealScannerSheet({
       resetDraft();
       setInputMode('photo');
       setImageDataUrl(null);
+      setExtraImages([]);
       setContextPrompt('');
       setRefineInstruction('');
       setScanError(null);
@@ -972,6 +1018,7 @@ export function AiMealScannerSheet({
                   type="button"
                   onClick={() => {
                     setImageDataUrl(null);
+                    setExtraImages([]);
                     setScanError(null);
                   }}
                   aria-label="Back to photo upload"
@@ -1060,6 +1107,7 @@ export function AiMealScannerSheet({
                   onClick={() => {
                     setInputMode('text');
                     setImageDataUrl(null);
+                    setExtraImages([]);
                     setScanError(null);
                   }}
                   className={`tactile-press flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs transition-colors ${
@@ -1291,6 +1339,53 @@ export function AiMealScannerSheet({
                 </label>
               </div>
 
+              {/* Optional extra photos (label, sauce, bread...) */}
+              <div className="space-y-1.5" data-testid="extra-photos">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm font-semibold text-foreground">{tr('More photos')}</span>
+                  <span className="text-[11px] font-medium text-muted-foreground">{tr('optional')}</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {extraImages.map((src, index) => (
+                    <div key={`${index}-${src.length}`} className="relative w-16 h-16">
+                      <img
+                        src={src}
+                        alt={`${tr('Extra photo')} ${index + 1}`}
+                        className="w-16 h-16 rounded-xl object-cover border border-border"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setExtraImages((prev) => prev.filter((_, i) => i !== index))}
+                        aria-label={`${tr('Remove extra photo')} ${index + 1}`}
+                        className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-foreground text-background flex items-center justify-center shadow-xs"
+                      >
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                  {extraImages.length < MAX_EXTRA_PHOTOS && (
+                    <label
+                      className="w-16 h-16 rounded-xl border border-dashed border-border bg-surface-sub flex flex-col items-center justify-center gap-0.5 text-muted-foreground cursor-pointer"
+                      data-testid="add-extra-photo"
+                    >
+                      <Plus className="w-5 h-5" aria-hidden="true" />
+                      <span className="text-[10px] font-medium">{tr('Add')}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        aria-label={tr('Add another photo')}
+                        onChange={handleExtraPhotoChange}
+                        className="sr-only"
+                      />
+                    </label>
+                  )}
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  {tr('Add a photo of a nutrition label or of what went in: the sauce jar, the bread pack. The AI reads the label and uses it for that part of the meal.')}
+                </p>
+              </div>
+
               {/* Human-in-the-Loop Pre-Scan Prompt */}
               <div className="space-y-1.5">
                 <label
@@ -1380,11 +1475,18 @@ export function AiMealScannerSheet({
               <div className="bg-surface-sub rounded-2xl p-3 border border-border mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shrink-0">
                 <div className="flex items-center gap-3 min-w-0">
                   {aiDraft?.imageDataUrl && (
-                    <img
-                      src={aiDraft.imageDataUrl}
-                      alt="Scanned meal thumbnail"
-                      className="w-12 h-12 rounded-xl object-cover border border-border shrink-0"
-                    />
+                    <div className="relative shrink-0">
+                      <img
+                        src={aiDraft.imageDataUrl}
+                        alt="Scanned meal thumbnail"
+                        className="w-12 h-12 rounded-xl object-cover border border-border"
+                      />
+                      {(aiDraft.extraImages?.length ?? 0) > 0 && (
+                        <span className="absolute -bottom-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center tabular-nums">
+                          +{aiDraft.extraImages?.length}
+                        </span>
+                      )}
+                    </div>
                   )}
                   <div className="min-w-0">
                     <div className="flex items-baseline gap-1">

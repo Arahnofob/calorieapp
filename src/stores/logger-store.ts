@@ -38,6 +38,8 @@ export interface AiDraftItem {
 
 export interface AiDraft {
   imageDataUrl: string | null;
+  /** Optional extra photos (a label, the sauce jar, the bread) sent with the meal photo. */
+  extraImages?: string[];
   contextPrompt: string;
   items: AiDraftItem[];
 }

@@ -910,6 +910,65 @@ describe('Task 9: Route Handlers', () => {
       expect(data.items[1].name).toBe('Steamed Asparagus');
     });
 
+    it('sends extra photos (label, sauce) after the meal photo and tells the AI how to use them', async () => {
+      process.env.AI_BASE_URL = 'https://api.openai.com/v1';
+      process.env.AI_API_KEY = 'sk-key';
+      process.env.AI_MODEL = 'gpt-4o';
+
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  items: [{ name: 'Sourdough toast', grams: 60, per100g: { calories: 260, protein: 9, carbs: 50, fat: 2, fiber: 3 } }],
+                }),
+              },
+            },
+          ],
+        }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const res = await postMealScan(
+        new Request('http://localhost/api/ai/meal-scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageDataUrl: 'data:image/jpeg;base64,meal',
+            extraImages: ['data:image/jpeg;base64,label1', 'data:image/jpeg;base64,label2'],
+          }),
+        })
+      );
+      expect(res.status).toBe(200);
+
+      const sent = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+      const content = sent.messages[0].content as Array<{ type: string; text?: string; image_url?: { url: string } }>;
+      const images = content.filter((p) => p.type === 'image_url').map((p) => p.image_url?.url);
+      expect(images).toEqual(['data:image/jpeg;base64,meal', 'data:image/jpeg;base64,label1', 'data:image/jpeg;base64,label2']);
+      const text = content.find((p) => p.type === 'text')?.text ?? '';
+      expect(text).toMatch(/FIRST image is the meal/);
+      expect(text).toMatch(/nutrition facts/);
+    });
+
+    it('rejects bad extra photos', async () => {
+      const bad = async (extraImages: unknown) =>
+        (
+          await postMealScan(
+            new Request('http://localhost/api/ai/meal-scan', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ imageDataUrl: 'data:image/jpeg;base64,meal', extraImages }),
+            })
+          )
+        ).status;
+      expect(await bad('data:image/jpeg;base64,x')).toBe(400);
+      expect(await bad(['https://example.com/a.jpg'])).toBe(400);
+      expect(await bad(['data:image/jpeg;base64,a', 'data:image/jpeg;base64,b', 'data:image/jpeg;base64,c', 'data:image/jpeg;base64,d'])).toBe(400);
+    });
+
     it('instructs AI to estimate fiber and all 12 micronutrients and returns microsPer100g', async () => {
       process.env.AI_BASE_URL = 'https://api.openai.com/v1';
       process.env.AI_API_KEY = 'sk-key';

@@ -5,6 +5,8 @@ import { parseAiJsonResponse, AiMealScanResponseSchema } from '@/lib/ai/schemas'
 import { enrichMealItemsWithStaples } from '@/lib/foods/staples-search';
 import { NO_STORE_HEADERS, requireSyncAuth } from '@/lib/auth/sync-auth';
 
+const MAX_EXTRA_IMAGES = 3;
+
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
@@ -28,8 +30,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const { imageDataUrl, contextPrompt, language } = body as {
+  const { imageDataUrl, extraImages, contextPrompt, language } = body as {
     imageDataUrl?: string;
+    extraImages?: unknown;
     contextPrompt?: string;
     language?: string;
   };
@@ -43,6 +46,21 @@ export async function POST(request: Request) {
       { status: 400, headers: NO_STORE_HEADERS }
     );
   }
+
+  // Optional extra photos (a nutrition label, the sauce jar, the bread pack).
+  const extraList = Array.isArray(extraImages) ? extraImages : [];
+  if (
+    extraImages !== undefined &&
+    (!Array.isArray(extraImages) ||
+      extraList.length > MAX_EXTRA_IMAGES ||
+      extraList.some((img) => typeof img !== 'string' || !img.trim().startsWith('data:image/')))
+  ) {
+    return NextResponse.json(
+      { error: `Invalid extraImages: send up to ${MAX_EXTRA_IMAGES} data:image/ base64 data URLs` },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
+  }
+  const extras = trimmedImage ? (extraList as string[]).map((img) => img.trim()) : [];
 
   if (!trimmedImage && !trimmedContext) {
     return NextResponse.json(
@@ -66,6 +84,9 @@ export async function POST(request: Request) {
     'Output JSON immediately without extended thinking.',
     trimmedImage
       ? 'Decompose this meal image into non-overlapping whole-food/ingredient components (do NOT double-count composite dishes; split bun, patty, cheese, sauce, oils).'
+        + (extras.length > 0
+          ? ` The FIRST image is the meal. The other ${extras.length} image(s) are reference photos the user added: nutrition labels, packaging or close-ups of things used in this meal (for example the sauce or the bread). Read any nutrition facts in them and use those exact values per 100 g for the matching component (convert from per-serving using the serving size when needed), and use the product name from the package. Do NOT add a reference photo as a separate item unless that food is part of the meal; estimate how much of it is actually on the plate from the meal photo and the user's description.`
+          : '')
       : 'Decompose this meal description into non-overlapping whole-food/ingredient components (do NOT double-count composite dishes; split bun, patty, cheese, sauce, oils).',
     trimmedContext
       ? trimmedImage
@@ -85,12 +106,10 @@ export async function POST(request: Request) {
     const userContent = trimmedImage
       ? [
           { type: 'text', text: promptText },
-          {
+          ...[trimmedImage, ...extras].map((url) => ({
             type: 'image_url',
-            image_url: {
-              url: trimmedImage,
-            },
-          },
+            image_url: { url },
+          })),
         ]
       : promptText;
 
@@ -104,7 +123,7 @@ export async function POST(request: Request) {
       {
         temperature: 0,
         maxTokens: 3200,
-        timeoutMs: 25000,
+        timeoutMs: extras.length > 0 ? 38000 : 25000,
         signal: request.signal,
       }
     );

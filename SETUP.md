@@ -17,9 +17,9 @@ scans use Claude.
 
 ## Step 0: Get the code onto the `main` branch
 
-Vercel deploys the `main` branch of `arahnofob/calorieapp`. The app was built on
-the branch `claude/festive-ride-v1pn0b`, so merge it into `main` first (open a
-pull request on GitHub and merge it, or ask Claude to open one for you).
+Vercel deploys the `main` branch of `arahnofob/calorieapp`. This is already
+done: the work is merged into `main`, and `main` is the repository's default
+branch (GitHub → Settings → General → Default branch).
 
 ## Step 1: Database (Turso)
 
@@ -27,8 +27,10 @@ pull request on GitHub and merge it, or ask Claude to open one for you).
 2. Create a new database. Name it `calorieapp` and pick the location closest
    to you.
 3. Open the database and copy its **URL**. It starts with `libsql://`.
-4. Create a **token** for the database and copy it. It's a long string; this is
-   your `TURSO_AUTH_TOKEN`.
+4. Create a **token** for the database with **Read & Write** access and copy it.
+   It's a long string; this is your `TURSO_AUTH_TOKEN`. Pick **Never** expires if
+   offered; with a 1-year token, add a calendar reminder to replace it in Vercel
+   before it runs out.
 
 Keep both values in a note for Step 3.
 
@@ -44,18 +46,23 @@ Keep both values in a note for Step 3.
 
 ## Step 3: Put the app online (Vercel)
 
-1. Go to <https://vercel.com> and sign up with your GitHub account.
+1. Go to <https://vercel.com/new> and sign up with your GitHub account. Use the
+   normal Vercel dashboard, not **v0** (v0.app is Vercel's AI app builder and
+   can change your code).
 2. Choose **Add New → Project** and import the `calorieapp` repository.
    (If you don't see it, allow Vercel to access the repository in GitHub.)
 3. Before pressing Deploy, open **Environment Variables** and add:
 
-   | Name | Value |
-   |---|---|
-   | `SYNC_ACCESS_KEY` | A household password you both will type once per phone. Make it long, e.g. four random words: `maple-river-lantern-pebble` |
-   | `HOUSEHOLD_MEMBERS` | Your two names separated by a comma, e.g. `Anna,Max`. Keep the order fixed afterwards. |
-   | `TURSO_DATABASE_URL` | The `libsql://…` URL from Step 1 |
-   | `TURSO_AUTH_TOKEN` | The token from Step 1 |
-   | `ANTHROPIC_API_KEY` | The `sk-ant-…` key from Step 2 |
+   | Name | Type | Value |
+   |---|---|---|
+   | `SYNC_ACCESS_KEY` | Secret | A household password you make up and both type once per phone. Make it long, e.g. four random words: `maple-river-lantern-pebble`. Vercel won't show it again, so save it in a password manager. |
+   | `HOUSEHOLD_MEMBERS` | Config | Your two names separated by a comma, e.g. `Anna,Max`. Keep the order fixed afterwards. |
+   | `TURSO_DATABASE_URL` | Config | The `libsql://…` URL from Step 1 |
+   | `TURSO_AUTH_TOKEN` | Secret | The token from Step 1 |
+   | `ANTHROPIC_API_KEY` | Secret | The `sk-ant-…` key from Step 2 |
+
+   Set **Environments** to Production. Vercel may flag `TURSO_DATABASE_URL` as
+   "Needs Attention" because of its name; that's harmless.
 
    Optional extras:
 
@@ -70,7 +77,12 @@ Keep both values in a note for Step 3.
    like `https://calorieapp-xyz.vercel.app`.
 
 > If you change a variable later, redeploy (Deployments → ⋯ → Redeploy) for it
-> to take effect.
+> to take effect. If the Deployments page says "No Production Deployment", check
+> Settings → Git shows the repository connected, then use ⋯ → Create Deployment
+> with the branch `main`. Every later push to `main` deploys automatically.
+>
+> Optional: the Turso database above is in Oregon; Settings → Functions →
+> Function Region → Portland (pdx1) keeps the app next to it.
 
 ## Step 4: Install on both iPhones
 

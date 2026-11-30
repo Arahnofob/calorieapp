@@ -367,6 +367,8 @@ export const UK_DICTIONARY: Record<string, string> = {
   'Search foods to add as ingredient...': 'Знайдіть продукт для рецепта...',
   'Ingredient name (e.g. Olive Oil)': 'Назва інгредієнта (напр. олія)',
   'Ingredient name': 'Назва інгредієнта',
+  'This Anthropic API key is not tied to a workspace. Create a key inside a workspace in the Anthropic Console, or set ANTHROPIC_WORKSPACE_ID in Vercel, then redeploy.':
+    'Цей ключ Anthropic API не привʼязаний до робочого простору (workspace). Створіть ключ усередині робочого простору в Anthropic Console або додайте ANTHROPIC_WORKSPACE_ID у Vercel, потім зробіть redeploy.',
   'Ingredient weight (g)': 'Вага інгредієнта (г)',
   'Ingredient calories (kcal)': 'Калорії інгредієнта (ккал)',
   'Ingredient protein (g)': 'Білки інгредієнта (г)',

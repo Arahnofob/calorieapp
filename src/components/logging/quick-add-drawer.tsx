@@ -1,11 +1,12 @@
 "use client";
 
+import { loggingTargetLabel } from '@/lib/meals/label';
 import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X, RefreshCw, Zap, AlertCircle, RotateCcw } from 'lucide-react';
 import { db, generateId } from '@/lib/db/opencalory-db';
 import { computeMacroCalories } from '@/lib/nutrition/scaling';
-import { useLoggerStore, formatHumanDate } from '@/stores/logger-store';
+import { useLoggerStore } from '@/stores/logger-store';
 import {
   EASE_EXPRESSIVE,
   SPRING_SHEET,
@@ -274,7 +275,7 @@ function QuickAddContent({ date, mealSlot, onClose }: QuickAddContentProps) {
             <div>
               <h2 className="text-sm font-semibold text-foreground">Quick Add Macros</h2>
               <p className="text-[11px] text-muted-foreground">
-                Logging for {formatHumanDate(effectiveDate)}
+                {loggingTargetLabel(effectiveDate, effectiveMealSlot)}
               </p>
             </div>
           </div>

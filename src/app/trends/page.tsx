@@ -1,5 +1,6 @@
 'use client';
 
+import { AchievementsSection } from '@/components/achievements/achievements-section';
 import { MeasurementsSection } from '@/components/measurements/measurements-section';
 import React, { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -577,6 +578,10 @@ export default function TrendsPage() {
               todayLogs={todayLogs}
               weeklyLogs={weeklyLogs}
             />
+          </ScrollReveal>
+
+          <ScrollReveal className="md:col-span-12">
+            <AchievementsSection />
           </ScrollReveal>
 
           <ScrollReveal className="md:col-span-12">

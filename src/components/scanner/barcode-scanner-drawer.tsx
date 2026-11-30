@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from '@/lib/i18n';
+import { loggingTargetLabel } from '@/lib/meals/label';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ScanBarcode,
@@ -23,7 +25,7 @@ import {
   BarcodeLookupResult,
 } from '@/hooks/use-barcode-lookup';
 import { startBarcodeVideoScan } from '@/lib/scanner/barcode-decoder';
-import { useLoggerStore, getTodayIsoDate, formatHumanDate } from '@/stores/logger-store';
+import { useLoggerStore, getTodayIsoDate } from '@/stores/logger-store';
 import { CustomFoodModal } from '@/components/recipes/custom-food-modal';
 import { AddBarcodeProductModal } from './add-barcode-product-modal';
 import type { FoodItem, FoodLogEntry, FoodServingOption } from '@/types/nutrition';
@@ -317,7 +319,7 @@ function BarcodeScannerContent({
                     : 'Scan Food Barcode'}
                 </h2>
                 <p className="text-[11px] text-muted-foreground">
-                  Logging for {formatHumanDate(effectiveDate)}
+                  {loggingTargetLabel(effectiveDate, effectiveMealSlot)}
                 </p>
               </div>
             </div>
@@ -626,15 +628,24 @@ function BarcodeScannerContent({
               </div>
               <div className="space-y-1">
                 <h3 className="text-sm font-semibold text-foreground">
-                  Product Not Found
+                  {lookupResult.partial ? 'Nutrition Missing' : 'Product Not Found'}
                 </h3>
-                <p className="text-xs text-muted-foreground max-w-xs">
-                  Barcode{' '}
-                  <span className="font-mono text-foreground">
-                    {missingBarcode}
-                  </span>{' '}
-                  is not registered in Open Food Facts.
-                </p>
+                {lookupResult.partial ? (
+                  <p className="text-xs text-muted-foreground max-w-xs">
+                    <span data-no-translate className="font-semibold text-foreground">
+                      {[lookupResult.partial.brand, lookupResult.partial.name].filter(Boolean).join(' · ')}
+                    </span>{' '}
+                    {tr('was found, but has no nutrition facts. Photograph the label to add them.')}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground max-w-xs">
+                    Barcode{' '}
+                    <span className="font-mono text-foreground">
+                      {missingBarcode}
+                    </span>{' '}
+                    is not registered in Open Food Facts.
+                  </p>
+                )}
               </div>
               <div className="pt-2 w-full space-y-2">
                 <button
@@ -758,6 +769,8 @@ function BarcodeScannerContent({
         <AddBarcodeProductModal
           open={isAddModalOpen}
           barcode={missingBarcode}
+          defaultName={lookupResult?.status === 'missing' ? lookupResult.partial?.name : undefined}
+          defaultBrand={lookupResult?.status === 'missing' ? lookupResult.partial?.brand : undefined}
           date={effectiveDate}
           mealSlot={effectiveMealSlot}
           onClose={() => {

@@ -28,6 +28,15 @@ see where your weight trend is heading.
   on the "Who is using this phone?" screen). Claude names foods in the chosen
   language.
 - **Built-in quick guide** at `/guide`, linked from the dashboard and Settings.
+- **Achievements** (19 badges from your own data: streaks, full days,
+  on-target days, weigh-ins, measurements) on the Progress tab, with a small
+  banner when you earn one.
+- **Evening reminders** (optional, Settings → Reminders): at most one push
+  notification a day, only when nothing is logged yet, plus a Sunday nudge to
+  weigh in or measure when those are due. Sent by a daily Vercel Cron job
+  (`vercel.json`); push keys are created automatically.
+- **Faster logging**: "Copy yesterday" on empty meals and one-tap recent foods
+  in the + menu.
 
 **Setting it up?** Follow [SETUP.md](SETUP.md) (about 30 minutes, free hosting).
 

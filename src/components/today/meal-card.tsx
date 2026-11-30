@@ -22,12 +22,17 @@ export function MealCard({
   entries,
   onLog,
   onEdit,
+  yesterdayCount = 0,
+  onCopyYesterday,
 }: {
   slot: MealSlotId;
   label: string;
   entries: FoodLogEntry[];
   onLog: () => void;
   onEdit: (entry: FoodLogEntry) => void;
+  /** Foods in this meal the day before; enables "Copy yesterday" on an empty meal. */
+  yesterdayCount?: number;
+  onCopyYesterday?: () => void;
 }) {
   const Icon = ICONS[slot];
   const total = entries.reduce((sum, e) => sum + (e.nutritionSnapshot?.calories ?? 0), 0);
@@ -37,11 +42,20 @@ export function MealCard({
         <Icon className="w-6 h-6 text-primary shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h3 className="text-[17px] font-medium text-foreground truncate">{tr(label)}</h3>
-          {entries.length > 0 && (
+          {entries.length > 0 ? (
             <p className="text-xs text-muted-foreground tabular-nums">
               {fmt(total)} {tr('kcal')}
             </p>
-          )}
+          ) : yesterdayCount > 0 && onCopyYesterday ? (
+            <button
+              type="button"
+              data-testid={`meal-${slot}-copy`}
+              onClick={onCopyYesterday}
+              className="text-xs font-semibold text-primary"
+            >
+              {tr('Copy yesterday')} ({yesterdayCount})
+            </button>
+          ) : null}
         </div>
         <button
           type="button"

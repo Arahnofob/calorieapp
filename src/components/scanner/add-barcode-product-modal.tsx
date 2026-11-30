@@ -13,6 +13,9 @@ import type { FoodItem, FoodLogEntry, NutritionBasis } from '@/types/nutrition';
 export interface AddBarcodeProductModalProps {
   open: boolean;
   barcode: string;
+  /** Prefill when the product is known but its nutrition facts are missing. */
+  defaultName?: string;
+  defaultBrand?: string;
   date?: string;
   mealSlot?: string;
   onClose: () => void;
@@ -25,6 +28,8 @@ const round2 = (val: number): number =>
 export function AddBarcodeProductModal({
   open,
   barcode,
+  defaultName,
+  defaultBrand,
   date,
   mealSlot,
   onClose,
@@ -37,8 +42,8 @@ export function AddBarcodeProductModal({
   const effectiveDate = date ?? storeDate ?? '2026-11-14';
   const effectiveMealSlot = mealSlot ?? storeMealSlot ?? 'log';
 
-  const [name, setName] = useState('');
-  const [brand, setBrand] = useState('');
+  const [name, setName] = useState(defaultName ?? '');
+  const [brand, setBrand] = useState(defaultBrand ?? '');
   const [servingSize, setServingSize] = useState('100');
   const [servingUnit, setServingUnit] = useState<'g' | 'ml' | 'serving'>('g');
   const [servingWeightGrams, setServingWeightGrams] = useState('');

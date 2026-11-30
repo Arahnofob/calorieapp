@@ -92,6 +92,8 @@ export interface FoodItem {
   servingOptions?: FoodServingOption[];
   nutrientsPerBasis: MacroNutrients;
   micronutrientsPerBasis: Micronutrients;
+  /** True when the source (e.g. Open Food Facts) lists the product but no nutrition facts at all. */
+  nutritionMissing?: boolean;
   updatedAt: number;
 }
 

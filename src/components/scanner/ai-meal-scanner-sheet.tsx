@@ -1,5 +1,6 @@
 "use client";
 
+import { loggingTargetLabel } from '@/lib/meals/label';
 import { getLang } from '@/lib/i18n';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
@@ -865,7 +866,7 @@ export function AiMealScannerSheet({
     setIsSubmittingLog(true);
     try {
       const now = Date.now();
-      const entries: FoodLogEntry[] = aiDraft.items.map((item) => {
+      const entries: FoodLogEntry[] = aiDraft.items.map((item, index) => {
         const scaled = scaleNutrition(
           item.per100g,
           item.microsPer100g ?? {},
@@ -897,7 +898,8 @@ export function AiMealScannerSheet({
             ...scaled.macros,
             micros: scaled.micros,
           },
-          createdAt: now,
+          // +index keeps the meal's items in the order the AI listed them.
+          createdAt: now + index,
         };
       });
 
@@ -970,7 +972,7 @@ export function AiMealScannerSheet({
                       : 'AI Meal Scanner'}
                 </h2>
                 <p className="text-[11px] text-muted-foreground">
-                  Logging for {effectiveDate}
+                  {loggingTargetLabel(effectiveDate, effectiveMealSlot)}
                 </p>
               </div>
             </div>

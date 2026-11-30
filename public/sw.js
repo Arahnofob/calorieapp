@@ -1,5 +1,5 @@
 // openCalory Vanilla PWA Service Worker (Zero-dependency, Next.js 16 Turbopack compatible)
-const CACHE_NAME = 'opencalory-v4';
+const CACHE_NAME = 'forkcast-v5';
 
 const PRECACHE_ASSETS = [
   '/',
@@ -10,6 +10,7 @@ const PRECACHE_ASSETS = [
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/icons/apple-touch-icon.png',
   '/data/catalog-manifest.json',
   '/data/food-catalog.db.gz',
 ];
@@ -134,6 +135,42 @@ self.addEventListener('fetch', (event) => {
 
         return fetchPromise;
       });
+    })
+  );
+});
+
+// Reminders (Web Push): show the notification, and open the app when tapped.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: 'Forkcast', body: event.data ? event.data.text() : '' };
+  }
+  const title = data.title || 'Forkcast';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: data.tag || 'forkcast',
+      data: { url: data.url || '/' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) {
+          client.navigate(url).catch(() => undefined);
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(url);
     })
   );
 });

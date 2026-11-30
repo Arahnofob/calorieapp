@@ -89,6 +89,7 @@ export const FoodItemSchema = z.object({
   servingOptions: z.array(FoodServingOptionSchema).optional(),
   nutrientsPerBasis: MacroNutrientsSchema,
   micronutrientsPerBasis: MicronutrientsSchema,
+  nutritionMissing: z.boolean().optional(),
   updatedAt: z.number(),
 });
 

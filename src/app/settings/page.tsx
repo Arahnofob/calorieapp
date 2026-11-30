@@ -1,5 +1,6 @@
 "use client";
 
+import { RemindersCard } from "@/components/notifications/reminders-card";
 import { GuideLinkCard } from "@/components/guide/guide-prompt-card";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import React, { useState } from "react";
@@ -93,6 +94,7 @@ export default function SettingsPage() {
             }`}
           >
             <GuideLinkCard />
+            <RemindersCard />
             <HouseholdCard />
             <GoalsCalculatorForm />
 

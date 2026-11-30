@@ -108,6 +108,16 @@ Then set your goals: **Settings → Targets** (each of you has your own).
 - Scan a barcode from your pantry, and try **+ → AI Meal Scan** with a photo and
   a short note like "half portion, cooked in butter".
 
+## Reminders (optional)
+
+After Forkcast is on your Home Screen, open it from there and go to
+**Settings → Reminders** and switch it on (each of you on your own phone).
+You get at most one notification a day, around 8–9 pm Eastern, and only when
+it helps: nothing logged yet today, or on Sundays a weigh-in or measurements
+nudge. Nothing to set up in Vercel: the daily job is in `vercel.json` and the
+push keys are created automatically. Optionally add a `CRON_SECRET` variable
+in Vercel for extra protection of the daily job.
+
 ## Everyday tips
 
 - **Switch person** on a shared phone with the name chip next to the date, or

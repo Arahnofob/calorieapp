@@ -1,5 +1,6 @@
 "use client";
 
+import { loggingTargetLabel } from '@/lib/meals/label';
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -1026,7 +1027,7 @@ function FoodSearchContent({
                 {selectedFood ? selectedFood.name : 'Search Foods'}
               </h2>
               <p className="text-[11px] text-muted-foreground">
-                Logging for {effectiveDate}
+                {loggingTargetLabel(effectiveDate, effectiveMealSlot)}
               </p>
             </div>
           </div>

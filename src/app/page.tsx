@@ -17,7 +17,8 @@ import { MealCard } from '@/components/today/meal-card';
 import { PartnerDayCard } from '@/components/household/partner-day-card';
 import { MeasurementsDueCard } from '@/components/measurements/measurements-due-card';
 import { GuidePromptCard } from '@/components/guide/guide-prompt-card';
-import { MEAL_SLOTS, groupByMeal } from '@/lib/meals/meals';
+import { MEAL_SLOTS, groupByMeal, type MealSlotId } from '@/lib/meals/meals';
+import { relogEntries } from '@/lib/meals/relog';
 import { addDaysIso } from '@/lib/measurements/measurements';
 import { tr, uiLocale } from '@/lib/i18n';
 import { ChevronRight, Sparkles } from 'lucide-react';
@@ -54,7 +55,9 @@ export default function HomePage() {
   const storedGoals = useLiveQuery(() => db.userGoals.get('active'), []);
   const goals = storedGoals ?? FALLBACK_GOALS;
 
-  const { dayLogs, caloriesByDate, loggedDates } = useMemo(() => {
+  const showUndoToast = useLoggerStore((s) => s.showUndoToast);
+  const yesterdayIso = addDaysIso(activeDate, -1);
+  const { dayLogs, yesterdayLogs, caloriesByDate, loggedDates } = useMemo(() => {
     const all = logs ?? [];
     const byDate = new Map<string, number>();
     for (const log of all) {
@@ -64,14 +67,28 @@ export default function HomePage() {
       dayLogs: all
         .filter((l: FoodLogEntry) => l.date === activeDate)
         .sort((a, b) => a.createdAt - b.createdAt),
+      yesterdayLogs: all
+        .filter((l: FoodLogEntry) => l.date === yesterdayIso)
+        .sort((a, b) => a.createdAt - b.createdAt),
       caloriesByDate: byDate,
       loggedDates: new Set(byDate.keys()),
     };
-  }, [logs, activeDate]);
+  }, [logs, activeDate, yesterdayIso]);
 
   const dayGoals = resolveGoalsForDate(goals, activeDate);
   const summary = aggregateDailySummary(dayLogs, dayGoals);
   const meals = groupByMeal(dayLogs);
+  const yesterdayMeals = groupByMeal(yesterdayLogs);
+
+  const copyYesterday = async (slot: MealSlotId) => {
+    const ids = await relogEntries(yesterdayMeals[slot], activeDate, slot);
+    showUndoToast({
+      message: `${tr('Copied')}: ${ids.length}`,
+      onUndo: async () => {
+        await db.foodLogs.bulkDelete(ids);
+      },
+    });
+  };
   const streak = loggingStreak(loggedDates, todayIso);
 
   const selectDate = (iso: string) => {
@@ -112,9 +129,13 @@ export default function HomePage() {
           <GuidePromptCard />
         </StaggerItem>
 
-        <StaggerItem className="empty:hidden">
-          <MeasurementsDueCard />
-        </StaggerItem>
+        {/* Wait until food has been logged on two days before asking for measurements,
+            so a brand-new user isn't greeted by several prompts at once. */}
+        {loggedDates.size >= 2 && (
+          <StaggerItem className="empty:hidden">
+            <MeasurementsDueCard />
+          </StaggerItem>
+        )}
 
         <StaggerItem>
           <div className="flex items-baseline justify-between pt-2 px-1">
@@ -133,6 +154,8 @@ export default function HomePage() {
               entries={meals[slot.id]}
               onLog={() => openDock(slot.id)}
               onEdit={(entry) => setEditingEntry(entry)}
+              yesterdayCount={yesterdayMeals[slot.id].length}
+              onCopyYesterday={() => void copyYesterday(slot.id)}
             />
           </StaggerItem>
         ))}

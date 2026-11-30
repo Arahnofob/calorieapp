@@ -391,6 +391,7 @@ export function parseOffProduct(barcode: string, payload: unknown): FoodItem | n
     source: 'off',
     name,
     brand,
+    ...(!has100g && !has100ml && !hasServing ? { nutritionMissing: true } : {}),
     ...(region ? { region } : {}),
     basis,
     servingSize,

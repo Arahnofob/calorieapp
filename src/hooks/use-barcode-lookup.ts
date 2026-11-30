@@ -10,8 +10,24 @@ import { parseOffProduct } from '@/lib/foods/off-adapter';
 
 export type BarcodeLookupResult =
   | { status: 'hit'; item: FoodItem }
-  | { status: 'missing'; barcode: string }
+  /** `partial` is set when the product exists but has no nutrition facts. */
+  | { status: 'missing'; barcode: string; partial?: { name: string; brand?: string } }
   | { status: 'offline-miss'; barcode: string };
+
+/**
+ * True when the source listed the product but no nutrition facts at all.
+ * Explicit zeros (diet soda, black coffee, water) are real data and still count.
+ */
+export function hasNoNutrition(item: FoodItem): boolean {
+  return item.nutritionMissing === true || !item.nutrientsPerBasis;
+}
+
+function hitOrPartial(item: FoodItem, barcode: string): BarcodeLookupResult {
+  if (hasNoNutrition(item)) {
+    return { status: 'missing', barcode, partial: { name: item.name, brand: item.brand } };
+  }
+  return { status: 'hit', item };
+}
 
 /**
  * Executes the barcode lookup waterfall:
@@ -46,7 +62,7 @@ export async function lookupBarcodeWaterfall(rawBarcode: string): Promise<Barcod
 
   try {
     const cached = await db.foodsCache.where('barcode').anyOf(cacheCandidates).first();
-    if (cached) {
+    if (cached && !hasNoNutrition(cached)) {
       return { status: 'hit', item: cached };
     }
   } catch (err) {
@@ -57,7 +73,7 @@ export async function lookupBarcodeWaterfall(rawBarcode: string): Promise<Barcod
   if (getCatalogSyncState().status === 'ready') {
     try {
       const catalogHit = await lookupClientCatalogBarcode(barcode);
-      if (catalogHit) {
+      if (catalogHit && !hasNoNutrition(catalogHit)) {
         try {
           await db.foodsCache.put(catalogHit);
         } catch (err) {
@@ -97,6 +113,7 @@ export async function lookupBarcodeWaterfall(rawBarcode: string): Promise<Barcod
   if (data && typeof data === 'object') {
     const payload = data as { status?: string | number; item?: FoodItem | null };
     if (payload.status === 'hit' && payload.item) {
+      if (hasNoNutrition(payload.item)) return hitOrPartial(payload.item, barcode);
       try {
         await db.foodsCache.put(payload.item);
       } catch (err) {
@@ -114,6 +131,7 @@ export async function lookupBarcodeWaterfall(rawBarcode: string): Promise<Barcod
   if (!parsedOff) {
     return { status: 'missing', barcode };
   }
+  if (hasNoNutrition(parsedOff)) return hitOrPartial(parsedOff, barcode);
 
   try {
     await db.foodsCache.put(parsedOff);

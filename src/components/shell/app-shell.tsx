@@ -1,5 +1,6 @@
 "use client";
 
+import { AchievementToast } from "@/components/achievements/achievement-toast";
 import { MeasurementsDrawer } from "@/components/measurements/measurements-drawer";
 import React, { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
@@ -19,7 +20,7 @@ import {
 import { useRouteDirection } from "@/components/motion/route-direction-context";
 import { QuickAddDrawer } from "@/components/logging/quick-add-drawer";
 import { FoodSearchDrawer } from "@/components/logging/food-search-drawer";
-import { useLoggerStore } from "@/stores/logger-store";
+import { getTodayIsoDate, useLoggerStore } from "@/stores/logger-store";
 import { ensureDefaultUserGoals } from "@/lib/nutrition/goals";
 import { db } from "@/lib/db/opencalory-db";
 import { isCloudSyncEnabled, syncWithCentralDb } from "@/lib/db/cloud-sync";
@@ -222,6 +223,28 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
     };
   }, [pathname]);
 
+  // Home-screen apps resume instead of restarting: when the day changes while
+  // the app sits in the background, move "today" forward so food is not logged
+  // to yesterday by mistake (only if the person was looking at today).
+  useEffect(() => {
+    let lastToday = getTodayIsoDate();
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      const now = getTodayIsoDate();
+      if (now !== lastToday) {
+        const { activeDate, setActiveDate } = useLoggerStore.getState();
+        if (activeDate === lastToday) setActiveDate(now);
+        lastToday = now;
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, []);
+
   // Warm-only OPFS catalog worker preload during idle (zero network on cold first visits)
   useEffect(() => {
     if (typeof window === "undefined" || isTestEnvironment()) return;
@@ -326,6 +349,9 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
 
         {/* Floating Undo Toast */}
         <UndoToast />
+
+        {/* "Achievement unlocked" banner */}
+        <AchievementToast />
 
         {/* Desktop Command Palette (Cmd/Ctrl + K) */}
         <CommandPalette />

@@ -367,7 +367,7 @@ function WeighInContent({
                   aria-pressed={unit === 'kg'}
                   className={`tactile-press px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
                     unit === 'kg'
-                      ? 'bg-foreground text-background'
+                      ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
@@ -379,7 +379,7 @@ function WeighInContent({
                   aria-pressed={unit === 'lb'}
                   className={`tactile-press px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
                     unit === 'lb'
-                      ? 'bg-foreground text-background'
+                      ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
@@ -503,7 +503,7 @@ function WeighInContent({
           <button
             type="submit"
             disabled={isSaving}
-            className="tactile-press w-full py-2.5 px-4 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
+            className="tactile-press w-full py-2.5 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
           >
             <Check className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{initialEntry ? 'Update Weigh-In' : 'Save Weigh-In'}</span>

@@ -607,7 +607,7 @@ export function AddBarcodeProductModal({
             <button
               type="submit"
               disabled={isSaving || !name.trim()}
-              className="tactile-press w-full py-2.5 px-4 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
+              className="tactile-press w-full py-2.5 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
             >
               {isSaving ? (
                 <Loader2

@@ -19,6 +19,8 @@ import {
 import { MicronutrientPanel } from '@/components/dashboard/micronutrient-panel';
 import { AppShell } from '@/components/shell/app-shell';
 import { SettingsHeaderLink } from '@/components/shell/settings-header-link';
+import { ProfileChip } from '@/components/household/profile-chip';
+import { PartnerDayCard } from '@/components/household/partner-day-card';
 import { DatePickerPopover } from '@/components/log/date-picker-popover';
 import { FoodRowSkeleton } from '@/components/ui/skeleton';
 import {
@@ -432,11 +434,9 @@ export default function HomePage() {
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground truncate">
                 Dashboard
               </h1>
-              <span className="text-xs font-medium text-muted-foreground hidden sm:inline">
-                openCalory
-              </span>
             </div>
             <div className="flex items-center gap-1.5 min-w-0 mt-1">
+              <ProfileChip />
               <DatePickerPopover
                 activeDate={activeDate}
                 onSelectDate={handleSelectDate}
@@ -611,7 +611,7 @@ export default function HomePage() {
                     onClick={() => triggerHaptic(8)}
                     title={
                       rolling7d.rolling7dSummary.loggedDays > 0
-                        ? `7D avg ${Math.round(rolling7d.avgCalories).toLocaleString('en-US')} kcal â€” Open Trends`
+                        ? `7D avg ${Math.round(rolling7d.avgCalories).toLocaleString('en-US')} kcal — Open Trends`
                         : 'Open Trends'
                     }
                     className="touch-target tactile-press flex items-center gap-2 sm:gap-3 min-w-0 flex-1"
@@ -650,6 +650,8 @@ export default function HomePage() {
                   </button>
                 </div>
               </div>
+
+              <PartnerDayCard date={activeDate} />
 
               {/* Logged Entries Section */}
               <section aria-labelledby="logged-entries-heading" className="space-y-3">
@@ -741,7 +743,7 @@ export default function HomePage() {
                             </div>
                             <div className="text-xs text-muted-foreground tabular-nums mt-0.5 truncate">
                               {formatEntryAmount(log.amount)} {log.unit}
-                              {entryTime ? ` Â· ${entryTime}` : ''}
+                              {entryTime ? ` · ${entryTime}` : ''}
                             </div>
                           </button>
 
@@ -757,11 +759,11 @@ export default function HomePage() {
                                 <span className="text-[var(--macro-protein)]">
                                   {Math.round(log.nutritionSnapshot?.protein ?? 0).toLocaleString()}P
                                 </span>{' '}
-                                Â·{' '}
+                                ·{' '}
                                 <span className="text-[var(--macro-carbs)]">
                                   {Math.round(log.nutritionSnapshot?.carbs ?? 0).toLocaleString()}C
                                 </span>{' '}
-                                Â·{' '}
+                                ·{' '}
                                 <span className="text-[var(--macro-fat)]">
                                   {Math.round(log.nutritionSnapshot?.fat ?? 0).toLocaleString()}F
                                 </span>

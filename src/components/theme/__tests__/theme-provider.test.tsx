@@ -30,16 +30,49 @@ describe('ThemeProvider', () => {
     document.documentElement.className = '';
   });
 
-  it('defaults to dark theme and sets .dark on document.documentElement', () => {
+  it('defaults to following the phone (system) theme and resolves it on documentElement', () => {
     render(
       <ThemeProvider>
         <ThemeConsumer />
       </ThemeProvider>
     );
 
-    expect(screen.getByTestId('theme')).toHaveTextContent('dark');
-    expect(screen.getByTestId('resolvedTheme')).toHaveTextContent('dark');
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(screen.getByTestId('theme')).toHaveTextContent('system');
+    const resolved = screen.getByTestId('resolvedTheme').textContent;
+    expect(['dark', 'light']).toContain(resolved);
+    expect(document.documentElement.classList.contains(resolved as string)).toBe(true);
+  });
+
+  it('defaults to the Citrus palette and switches palettes on documentElement', () => {
+    function PaletteConsumer() {
+      const { palette, setPalette } = useTheme();
+      return (
+        <div>
+          <span data-testid="palette">{palette}</span>
+          <button onClick={() => setPalette('fresh')}>Fresh</button>
+          <button onClick={() => setPalette('graphite')}>Graphite</button>
+        </div>
+      );
+    }
+    render(
+      <ThemeProvider>
+        <PaletteConsumer />
+      </ThemeProvider>
+    );
+    expect(screen.getByTestId('palette')).toHaveTextContent('citrus');
+    expect(document.documentElement.classList.contains('palette-citrus')).toBe(true);
+
+    act(() => {
+      fireEvent.click(screen.getByText('Fresh'));
+    });
+    expect(document.documentElement.classList.contains('palette-fresh')).toBe(true);
+    expect(document.documentElement.classList.contains('palette-citrus')).toBe(false);
+    expect(localStorage.getItem('calorie-palette')).toBe('fresh');
+
+    act(() => {
+      fireEvent.click(screen.getByText('Graphite'));
+    });
+    expect(document.documentElement.className).not.toMatch(/palette-/);
   });
 
   it('allows changing theme to light and updates localStorage and document class', () => {

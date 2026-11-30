@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/shell/app-shell";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
+import { PalettePicker } from "@/components/theme/palette-picker";
 import { BackupPanel } from "@/components/settings/backup-panel";
 import { GoalsCalculatorForm } from "@/components/settings/goals-calculator-form";
 import { AiHealthStatusCard } from "@/components/settings/ai-health-status-card";
@@ -11,6 +12,7 @@ import { CentralDbStatusCard } from "@/components/settings/central-db-status-car
 import { FoodCatalogCard } from "@/components/settings/food-catalog-card";
 import { AppleHealthShortcutCard } from "@/components/settings/apple-health-shortcut-card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { HouseholdCard } from "@/components/household/household-card";
 import {
   PageStagger,
   ScrollReveal,
@@ -88,6 +90,7 @@ export default function SettingsPage() {
               activeTab === "targets" ? "block" : "hidden lg:block"
             }`}
           >
+            <HouseholdCard />
             <GoalsCalculatorForm />
 
             {/* Compact Principles Footer Disclosure (replaces two heavy manifesto cards) */}
@@ -141,12 +144,13 @@ export default function SettingsPage() {
                       Theme &amp; Appearance
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                      Dark, light, or match system
+                      Colour palette, plus dark, light, or match your phone
                     </p>
                   </div>
                 </div>
                 <ThemeSwitcher />
               </div>
+              <PalettePicker />
             </section>
 
             {/* Central Database Sync */}

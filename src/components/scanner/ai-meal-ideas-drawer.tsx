@@ -386,7 +386,7 @@ export function AiMealIdeasDrawer({ open, date, onClose }: AiMealIdeasDrawerProp
             <button
               type="submit"
               disabled={isGenerating}
-              className="tactile-press w-full py-3 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 shadow-xs"
+              className="tactile-press w-full py-3 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 shadow-xs"
             >
               {isGenerating ? (
                 <>
@@ -518,7 +518,7 @@ export function AiMealIdeasDrawer({ open, date, onClose }: AiMealIdeasDrawerProp
                           />
                           <span>{item.name}</span>
                           <span className="text-muted-foreground">
-                            Â· {Math.round(item.grams)}g
+                            · {Math.round(item.grams)}g
                           </span>
                         </span>
                       ))}
@@ -528,7 +528,7 @@ export function AiMealIdeasDrawer({ open, date, onClose }: AiMealIdeasDrawerProp
                     <button
                       type="button"
                       onClick={() => handleReviewAndLog(idea)}
-                      className="tactile-press w-full py-2.5 px-3.5 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 flex items-center justify-center gap-1.5 shadow-xs"
+                      className="tactile-press w-full py-2.5 px-3.5 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 flex items-center justify-center gap-1.5 shadow-xs"
                     >
                       <span>Review &amp; Log</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

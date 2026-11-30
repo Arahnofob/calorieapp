@@ -92,7 +92,7 @@ export const FoodPortionPanel = React.memo(function FoodPortionPanel({
                   aria-pressed={isActive}
                   className={`tactile-press px-2.5 py-1 text-[11px] font-semibold rounded-full border ${
                     isActive
-                      ? 'bg-foreground text-background border-foreground shadow-xs'
+                      ? 'bg-primary text-primary-foreground border-primary shadow-xs'
                       : 'bg-card text-muted-foreground border-border hover:text-foreground'
                   }`}
                 >
@@ -137,7 +137,7 @@ export const FoodPortionPanel = React.memo(function FoodPortionPanel({
                     onClick={() => onSelectPreset(String(preset), metricUnit)}
                     className={`tactile-press px-2.5 py-1 text-[11px] font-semibold rounded-full ${
                       amount === String(preset) && unit === metricUnit
-                        ? 'bg-foreground text-background shadow-xs'
+                        ? 'bg-primary text-primary-foreground shadow-xs'
                         : 'bg-card text-muted-foreground hover:text-foreground'
                     }`}
                   >
@@ -157,7 +157,7 @@ export const FoodPortionPanel = React.memo(function FoodPortionPanel({
                       onClick={() => onSelectPreset(String(preset), presetUnit)}
                       className={`tactile-press px-2.5 py-1 text-[11px] font-semibold rounded-full ${
                         parsedAmount === preset
-                          ? 'bg-foreground text-background shadow-xs'
+                          ? 'bg-primary text-primary-foreground shadow-xs'
                           : 'bg-card text-muted-foreground hover:text-foreground'
                       }`}
                     >
@@ -283,7 +283,7 @@ export const FoodPortionPanel = React.memo(function FoodPortionPanel({
           type="button"
           onClick={onLogFood}
           disabled={isLogging || parsedAmount <= 0}
-          className="tactile-press flex-1 py-2.5 px-4 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
+          className="tactile-press flex-1 py-2.5 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
         >
           {isLogging ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />

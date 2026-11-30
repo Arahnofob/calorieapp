@@ -1,3 +1,4 @@
+import { HOME_OFF_COUNTRY, HOME_OFF_COUNTRY_TAG, HOME_REGION } from '@/lib/locale';
 import type {
   FoodItem,
   FoodServingOption,
@@ -363,9 +364,9 @@ export function parseOffProduct(barcode: string, payload: unknown): FoodItem | n
   const region =
     Array.isArray(product.countries_tags) &&
     product.countries_tags.some(
-      (tag) => typeof tag === 'string' && tag.toLowerCase().includes('philippines')
+      (tag) => typeof tag === 'string' && tag.toLowerCase().includes(HOME_OFF_COUNTRY_TAG)
     )
-      ? 'PH'
+      ? HOME_REGION
       : undefined;
 
   const { option: offOption, servingWeightGrams } = extractOffServingOption(product, basis);
@@ -404,17 +405,18 @@ export function parseOffProduct(barcode: string, payload: unknown): FoodItem | n
 
 /**
  * Searches Open Food Facts crowd-sourced database via openCalory's proxy route (/api/off/search).
- * Filters out unpopulated stubs and tags PH catalog products with region: 'PH'.
+ * Filters out unpopulated stubs and tags home-country products with the home region.
  */
 export async function searchOffFoods(
   query: string,
-  options?: { country?: 'ph' | 'world'; signal?: AbortSignal }
+  options?: { country?: 'home' | 'world'; signal?: AbortSignal }
 ): Promise<FoodItem[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
 
   const country = options?.country ?? 'world';
-  const url = `/api/off/search?query=${encodeURIComponent(trimmed)}&country=${country}`;
+  const countryParam = country === 'home' ? HOME_OFF_COUNTRY : 'world';
+  const url = `/api/off/search?query=${encodeURIComponent(trimmed)}&country=${countryParam}`;
   const res = await fetch(url, { signal: options?.signal });
   if (!res.ok) {
     throw new Error(`Open Food Facts search failed with status ${res.status}`);
@@ -437,8 +439,8 @@ export async function searchOffFoods(
     const { calories, protein, carbs, fat } = item.nutrientsPerBasis;
     if (calories === 0 && protein === 0 && carbs === 0 && fat === 0) continue;
 
-    if (country === 'ph' && !item.region) {
-      item.region = 'PH';
+    if (country === 'home' && !item.region) {
+      item.region = HOME_REGION;
     }
     if (!seenIds.has(item.id)) {
       seenIds.add(item.id);

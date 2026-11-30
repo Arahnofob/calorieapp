@@ -222,11 +222,11 @@ export function RecipePortionPickerModal({
               Log {recipe.name}
             </h2>
             <p className="text-[11px] text-muted-foreground tabular-nums">
-              {recipe.basis === 'perServing' ? 'Per serving' : 'Per 100g'} Â·{' '}
+              {recipe.basis === 'perServing' ? 'Per serving' : 'Per 100g'} ·{' '}
               {recipe.cookedWeightGrams && recipe.cookedWeightGrams > 0
                 ? `${recipe.cookedWeightGrams}g cooked (${recipe.totalGrams}g raw)`
                 : `${recipe.totalGrams}g batch`}{' '}
-              Â· {defaultServings} serving{defaultServings > 1 ? 's' : ''}
+              · {defaultServings} serving{defaultServings > 1 ? 's' : ''}
             </p>
           </div>
           <button
@@ -251,7 +251,7 @@ export function RecipePortionPickerModal({
                 onClick={() => handleSwitchMode('servings')}
                 className={`tactile-press py-1.5 px-3 rounded-full text-xs font-semibold transition-colors ${
                   mode === 'servings'
-                    ? 'bg-foreground text-background shadow-xs'
+                    ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -263,7 +263,7 @@ export function RecipePortionPickerModal({
                 onClick={() => handleSwitchMode('grams')}
                 className={`tactile-press py-1.5 px-3 rounded-full text-xs font-semibold transition-colors ${
                   mode === 'grams'
-                    ? 'bg-foreground text-background shadow-xs'
+                    ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -288,7 +288,7 @@ export function RecipePortionPickerModal({
                       onClick={() => handleSelectServingPreset(mult)}
                       className={`tactile-press px-3 py-1.5 rounded-full text-xs font-semibold tabular-nums transition-colors ${
                         isActive
-                          ? 'bg-foreground text-background'
+                          ? 'bg-primary text-primary-foreground'
                           : 'bg-surface-sub text-muted-foreground hover:text-foreground'
                       }`}
                     >
@@ -313,7 +313,7 @@ export function RecipePortionPickerModal({
                       onClick={() => handleSelectGramPreset(g)}
                       className={`tactile-press px-2.5 py-1.5 rounded-full text-xs font-semibold tabular-nums transition-colors ${
                         isActive
-                          ? 'bg-foreground text-background'
+                          ? 'bg-primary text-primary-foreground'
                           : 'bg-surface-sub text-muted-foreground hover:text-foreground'
                       }`}
                     >
@@ -326,7 +326,7 @@ export function RecipePortionPickerModal({
                   onClick={() => handleSelectGramPreset(roundedPerServingGrams)}
                   className={`tactile-press px-2.5 py-1.5 rounded-full text-xs font-semibold tabular-nums transition-colors ${
                     mode === 'grams' && safeAmount === roundedPerServingGrams
-                      ? 'bg-foreground text-background'
+                      ? 'bg-primary text-primary-foreground'
                       : 'bg-surface-sub text-muted-foreground hover:text-foreground'
                   }`}
                 >
@@ -445,7 +445,7 @@ export function RecipePortionPickerModal({
             <button
               type="submit"
               disabled={isLogging || safeAmount <= 0}
-              className="tactile-press flex items-center gap-1.5 px-5 py-2 rounded-full bg-foreground hover:opacity-90 disabled:opacity-45 text-background text-xs font-semibold shadow-xs"
+              className="tactile-press flex items-center gap-1.5 px-5 py-2 rounded-full bg-primary hover:opacity-90 disabled:opacity-45 text-primary-foreground text-xs font-semibold shadow-xs"
             >
               <Utensils className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Log Recipe</span>

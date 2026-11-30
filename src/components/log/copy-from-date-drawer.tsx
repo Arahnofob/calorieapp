@@ -231,7 +231,7 @@ function CopyFromDateContent({
                     }}
                     className={`tactile-press px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
                       active
-                        ? 'bg-foreground text-background shadow-xs'
+                        ? 'bg-primary text-primary-foreground shadow-xs'
                         : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
                     }`}
                   >
@@ -246,7 +246,7 @@ function CopyFromDateContent({
             <div className="flex items-center justify-between gap-2 px-1 text-xs">
               <span className="text-muted-foreground tabular-nums">
                 <strong className="text-foreground">{selectedEntries.length}</strong> of{' '}
-                {entries.length} selected Â·{' '}
+                {entries.length} selected ·{' '}
                 <strong className="text-[var(--macro-calories)]">
                   {selectedCalories.toLocaleString()} kcal
                 </strong>
@@ -316,11 +316,11 @@ function CopyFromDateContent({
                           <span className="text-[var(--macro-protein)]">
                             {Math.round(snap?.protein ?? 0)}P
                           </span>{' '}
-                          Â·{' '}
+                          ·{' '}
                           <span className="text-[var(--macro-carbs)]">
                             {Math.round(snap?.carbs ?? 0)}C
                           </span>{' '}
-                          Â·{' '}
+                          ·{' '}
                           <span className="text-[var(--macro-fat)]">
                             {Math.round(snap?.fat ?? 0)}F
                           </span>
@@ -359,7 +359,7 @@ function CopyFromDateContent({
             type="button"
             onClick={() => void runCopy(selectedIds)}
             disabled={isCopying || selectedIds.length === 0}
-            className="touch-target tactile-press inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-foreground hover:opacity-90 disabled:opacity-45 text-background text-xs font-semibold shadow-xs tabular-nums"
+            className="touch-target tactile-press inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-primary hover:opacity-90 disabled:opacity-45 text-primary-foreground text-xs font-semibold shadow-xs tabular-nums"
           >
             <Check className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Copy Selected ({selectedIds.length})</span>

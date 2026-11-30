@@ -1,3 +1,4 @@
+import { HOME_REGION } from '@/lib/locale';
 import type { FoodItem, Micronutrients } from '@/types/nutrition';
 import { searchClientCatalog } from '@/lib/foods/client-catalog';
 
@@ -515,7 +516,7 @@ export function filterStaples(
     }
 
     if (matchesAllTokens && score > 0) {
-      if (item.region === 'PH') {
+      if (item.region === HOME_REGION) {
         score += 30;
       }
       if (brandMatched) {
@@ -596,7 +597,7 @@ export function filterStaples(
               score -= 180;
             }
           }
-          if (item.region === 'PH') {
+          if (item.region === HOME_REGION) {
             score += 30;
           }
           score += Math.max(0, 40 - nameLower.length * 0.2);
@@ -674,7 +675,7 @@ export function filterStaples(
       if (matchedCount === queryTokens.length && queryTokens.length > 0) {
         fuzzyScore += 200;
       }
-      if (item.region === 'PH') {
+      if (item.region === HOME_REGION) {
         fuzzyScore += 30;
       }
       if (brandMatched) {

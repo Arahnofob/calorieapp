@@ -392,7 +392,7 @@ export function HitlVerificationSwapModal({
                     </p>
                   </div>
                   <div className="shrink-0">
-                    <span className="p-1.5 rounded-full bg-surface-elevated text-muted-foreground group-hover:bg-foreground group-hover:text-background transition-all flex items-center justify-center">
+                    <span className="p-1.5 rounded-full bg-surface-elevated text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-all flex items-center justify-center">
                       <Check className="w-3.5 h-3.5" aria-hidden="true" />
                     </span>
                   </div>
@@ -505,7 +505,7 @@ export function HitlVerificationSwapModal({
                   <button
                     type="submit"
                     disabled={!manualName.trim()}
-                    className="macro-spring active:scale-95 w-full py-2.5 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5"
+                    className="macro-spring active:scale-95 w-full py-2.5 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Add to Meal</span>

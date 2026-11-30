@@ -4,10 +4,27 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { AppBootGate } from '../app-boot-gate';
 import { useLoggerStore } from '@/stores/logger-store';
 
+const HOUSEHOLD = {
+  ok: true,
+  profiles: [
+    { id: 'p1', name: 'Alex' },
+    { id: 'p2', name: 'Sam' },
+  ],
+};
+
+function jsonResponse(body: unknown) {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
 describe('AppBootGate', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     useLoggerStore.setState({ syncAuthLocked: false });
+    localStorage.clear();
+    localStorage.setItem('household_active_profile', 'p1');
   });
 
   afterEach(() => {
@@ -17,12 +34,11 @@ describe('AppBootGate', () => {
   });
 
   it('blocks page rendering while checking and reveals page with transition once Cloud Sync is verified', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ authRequired: true, authenticated: true }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      })
-    );
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/api/household')) return Promise.resolve(jsonResponse(HOUSEHOLD));
+      return Promise.resolve(jsonResponse({ authRequired: true, authenticated: true }));
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     render(
@@ -77,6 +93,7 @@ describe('AppBootGate', () => {
           })
         );
       }
+      if (url.includes('/api/household')) return Promise.resolve(jsonResponse(HOUSEHOLD));
       return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -110,5 +127,36 @@ describe('AppBootGate', () => {
 
     expect(screen.queryByTestId('boot-splash-overlay')).not.toBeInTheDocument();
     expect(screen.getByTestId('settings-route')).toBeInTheDocument();
+  });
+
+  it('asks who is using the phone when no household profile is chosen yet', async () => {
+    localStorage.removeItem('household_active_profile');
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/api/household')) return Promise.resolve(jsonResponse(HOUSEHOLD));
+      return Promise.resolve(jsonResponse({ authRequired: true, authenticated: true }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <AppBootGate forceGate>
+        <div data-testid="protected-route">Dashboard</div>
+      </AppBootGate>
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(700);
+    });
+
+    expect(screen.getByTestId('boot-profile-picker')).toBeInTheDocument();
+    expect(screen.getByText('Alex')).toBeInTheDocument();
+    expect(screen.getByText('Sam')).toBeInTheDocument();
+    expect(screen.queryByTestId('protected-route')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('pick-profile-p2'));
+    expect(localStorage.getItem('household_active_profile')).toBe('p2');
+    expect(JSON.parse(localStorage.getItem('household_profiles_cache') ?? '[]')).toEqual(
+      HOUSEHOLD.profiles
+    );
   });
 });

@@ -4,6 +4,7 @@ import {
   SYNC_SESSION_COOKIE,
   SYNC_SESSION_MAX_AGE_SECONDS,
   createSyncSessionToken,
+  isHouseholdPasswordMissing,
   isSyncAuthConfigured,
   isSyncRequestAuthenticated,
   verifyPassphrase,
@@ -12,16 +13,29 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function GET(request?: Request) {
-  const authRequired = isSyncAuthConfigured();
+  const setupRequired = isHouseholdPasswordMissing();
+  const authRequired = isSyncAuthConfigured() || setupRequired;
   const authenticated = isSyncRequestAuthenticated(request);
 
   return NextResponse.json(
-    { authRequired, authenticated },
+    { authRequired, authenticated, setupRequired },
     { status: 200, headers: NO_STORE_HEADERS }
   );
 }
 
 export async function POST(request: Request) {
+  if (isHouseholdPasswordMissing()) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: 'Setup needed: add SYNC_ACCESS_KEY (the household password) in your Vercel project settings, then redeploy.',
+        authRequired: true,
+        authenticated: false,
+        setupRequired: true,
+      },
+      { status: 503, headers: NO_STORE_HEADERS }
+    );
+  }
   if (!isSyncAuthConfigured()) {
     return NextResponse.json(
       { ok: true, authRequired: false, authenticated: true },

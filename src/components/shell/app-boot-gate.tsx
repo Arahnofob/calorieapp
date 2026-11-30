@@ -5,8 +5,15 @@ import { BootSplashOverlay, type BootOverlayMode } from "./boot-splash-overlay";
 import { useLoggerStore } from "@/stores/logger-store";
 import { db } from "@/lib/db/opencalory-db";
 import { isCloudSyncEnabled, syncWithCentralDb } from "@/lib/db/cloud-sync";
+import {
+  fetchHouseholdProfiles,
+  getActiveProfileId,
+  getCachedProfiles,
+  setActiveProfileId,
+} from "@/lib/household/active-profile";
+import { parseHouseholdMembers, type HouseholdProfile } from "@/lib/household/profiles";
 
-type BootPhase = "checking" | "locked" | "confirmed" | "revealing" | "ready";
+type BootPhase = "checking" | "locked" | "pick-profile" | "confirmed" | "revealing" | "ready";
 
 export interface AppBootGateProps {
   children: React.ReactNode;
@@ -30,6 +37,7 @@ export function AppBootGate({ children, forceGate = false }: AppBootGateProps) {
     bypassInTests ? "ready" : "checking"
   );
   const [statusLabel, setStatusLabel] = useState("Checking Cloud Sync...");
+  const [profiles, setProfiles] = useState<HouseholdProfile[]>([]);
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const isMountedRef = useRef(true);
 
@@ -67,6 +75,35 @@ export function AppBootGate({ children, forceGate = false }: AppBootGateProps) {
     [prefersReducedMotion, scheduleTimer]
   );
 
+  /**
+   * After access is confirmed, make sure this device knows which household
+   * member is using it. Returns true when the app can be revealed.
+   */
+  const ensureProfile = useCallback(async (): Promise<boolean> => {
+    const fetched = await fetchHouseholdProfiles();
+    const cached = getCachedProfiles();
+    const list =
+      fetched ?? (cached.length > 0 ? cached : parseHouseholdMembers(undefined));
+    const active = getActiveProfileId();
+    if (active && list.some((p) => p.id === active)) {
+      return true;
+    }
+    if (!isMountedRef.current) return false;
+    setProfiles(list);
+    setStatusLabel("Choose your profile");
+    setPhase("pick-profile");
+    return false;
+  }, []);
+
+  const revealWithProfile = useCallback(
+    async (confirmedLabel: string) => {
+      if (await ensureProfile()) {
+        revealApp(confirmedLabel);
+      }
+    },
+    [ensureProfile, revealApp]
+  );
+
   useEffect(() => {
     isMountedRef.current = true;
     const timers = timersRef.current;
@@ -97,7 +134,7 @@ export function AppBootGate({ children, forceGate = false }: AppBootGateProps) {
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
         await waitMinHold();
         if (!isMountedRef.current) return;
-        revealApp("Offline Â· Local Mode");
+        void revealWithProfile("Offline · Local Mode");
         return;
       }
 
@@ -113,7 +150,7 @@ export function AppBootGate({ children, forceGate = false }: AppBootGateProps) {
           // Server error or unavailable -> allow local-first access
           await waitMinHold();
           if (!isMountedRef.current) return;
-          revealApp("Local Workspace Ready");
+          void revealWithProfile("Local Workspace Ready");
           return;
         }
 
@@ -133,13 +170,13 @@ export function AppBootGate({ children, forceGate = false }: AppBootGateProps) {
         }
 
         useLoggerStore.getState().setSyncAuthLocked(false);
-        revealApp(data.authRequired ? "Cloud Sync Verified" : "Ready");
+        void revealWithProfile(data.authRequired ? "Cloud Sync Verified" : "Ready");
       } catch {
         clearTimeout(timeoutId);
         await waitMinHold();
         if (!isMountedRef.current) return;
         // Network unreachable / timeout -> offline-first local mode
-        revealApp("Offline Â· Local Mode");
+        void revealWithProfile("Offline · Local Mode");
       }
     }
 
@@ -153,21 +190,32 @@ export function AppBootGate({ children, forceGate = false }: AppBootGateProps) {
       }
       timers.length = 0;
     };
-  }, [bypassInTests, prefersReducedMotion, revealApp, scheduleTimer]);
+  }, [bypassInTests, prefersReducedMotion, revealWithProfile, scheduleTimer]);
 
   const handleUnlocked = useCallback(() => {
     useLoggerStore.getState().setSyncAuthLocked(false);
-    if (isCloudSyncEnabled()) {
-      void syncWithCentralDb(db).catch(() => {});
-    }
-    revealApp("Cloud Sync Verified");
-  }, [revealApp]);
+    void (async () => {
+      if (!(await ensureProfile())) return;
+      if (isCloudSyncEnabled()) {
+        void syncWithCentralDb(db).catch(() => {});
+      }
+      revealApp("Welcome back");
+    })();
+  }, [ensureProfile, revealApp]);
+
+  const handlePickProfile = useCallback((profileId: string) => {
+    setActiveProfileId(profileId);
+    // Each person has their own local database; reload to open theirs.
+    window.location.reload();
+  }, []);
 
   const shouldRenderPage = phase === "revealing" || phase === "ready";
   const overlayVisible = phase !== "ready";
   const overlayExiting = phase === "revealing";
   const overlayMode: BootOverlayMode =
-    phase === "locked"
+    phase === "pick-profile"
+      ? "pick-profile"
+      : phase === "locked"
       ? "locked"
       : phase === "confirmed" || phase === "revealing"
         ? "confirmed"
@@ -181,6 +229,8 @@ export function AppBootGate({ children, forceGate = false }: AppBootGateProps) {
         statusLabel={statusLabel}
         mode={overlayMode}
         onUnlocked={handleUnlocked}
+        profiles={profiles}
+        onPickProfile={handlePickProfile}
       />
       {shouldRenderPage ? (
         <div

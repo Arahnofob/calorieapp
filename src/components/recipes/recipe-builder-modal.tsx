@@ -385,7 +385,7 @@ export function RecipeBuilderModal({
       if (cancelled) return;
       const onlineMatches: FoodItem[] = [];
       const providers = [
-        searchOffFoods(q, { country: 'ph', signal: abortController.signal }).catch(() => [] as FoodItem[]),
+        searchOffFoods(q, { country: 'home', signal: abortController.signal }).catch(() => [] as FoodItem[]),
         searchUsdaFoods(q, { signal: abortController.signal, includeBranded: true }).catch(() => [] as FoodItem[]),
         searchOffFoods(q, { country: 'world', signal: abortController.signal }).catch(() => [] as FoodItem[]),
       ];
@@ -719,7 +719,7 @@ export function RecipeBuilderModal({
                 onClick={() => setBasis('perServing')}
                 className={`tactile-press flex items-center justify-center py-1.5 px-3 rounded-full text-xs text-center leading-tight ${
                   basis === 'perServing'
-                    ? 'bg-foreground text-background font-semibold shadow-xs'
+                    ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
                     : 'text-muted-foreground hover:text-foreground font-medium'
                 }`}
               >
@@ -730,7 +730,7 @@ export function RecipeBuilderModal({
                 onClick={() => setBasis('per100g')}
                 className={`tactile-press flex items-center justify-center py-1.5 px-3 rounded-full text-xs text-center leading-tight ${
                   basis === 'per100g'
-                    ? 'bg-foreground text-background font-semibold shadow-xs'
+                    ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
                     : 'text-muted-foreground hover:text-foreground font-medium'
                 }`}
               >
@@ -765,7 +765,7 @@ export function RecipeBuilderModal({
                 aria-label="Override Cooked Weight (meal prep yield)"
                 onClick={() => setOverrideCookedWeight((prev) => !prev)}
                 className={`tactile-press relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-                  overrideCookedWeight ? 'bg-foreground' : 'bg-card border border-border'
+                  overrideCookedWeight ? 'bg-primary' : 'bg-card border border-border'
                 }`}
               >
                 <span
@@ -802,7 +802,7 @@ export function RecipeBuilderModal({
                 <div className="text-[11px] text-muted-foreground tabular-nums font-medium">
                   {effectiveCookedWeightGrams && totals.totalGrams > 0 ? (
                     <span>
-                      {effectiveCookedWeightGrams}g cooked / {totals.totalGrams}g raw Â·{' '}
+                      {effectiveCookedWeightGrams}g cooked / {totals.totalGrams}g raw ·{' '}
                       {Math.round((effectiveCookedWeightGrams / totals.totalGrams) * 100)}% yield
                     </span>
                   ) : (
@@ -873,9 +873,9 @@ export function RecipeBuilderModal({
                     <div className="min-w-0 flex-1 pr-2">
                       <div className="font-medium text-foreground truncate">{ing.name}</div>
                       <div className="text-[11px] text-muted-foreground tabular-nums">
-                        {Math.round(ing.nutritionSnapshot.calories)} kcal Â·{' '}
-                        {Math.round(ing.nutritionSnapshot.protein)}P Â·{' '}
-                        {Math.round(ing.nutritionSnapshot.carbs)}C Â·{' '}
+                        {Math.round(ing.nutritionSnapshot.calories)} kcal ·{' '}
+                        {Math.round(ing.nutritionSnapshot.protein)}P ·{' '}
+                        {Math.round(ing.nutritionSnapshot.carbs)}C ·{' '}
                         {Math.round(ing.nutritionSnapshot.fat)}F
                       </div>
                     </div>
@@ -950,7 +950,7 @@ export function RecipeBuilderModal({
                       </span>
                       {food.brand && (
                         <span className="truncate text-[10px] text-muted-foreground">
-                          Â· {food.brand}
+                          · {food.brand}
                         </span>
                       )}
                     </div>
@@ -1047,7 +1047,7 @@ export function RecipeBuilderModal({
             type="button"
             onClick={handleSave}
             disabled={!name.trim()}
-            className="tactile-press flex items-center gap-1.5 px-5 py-2 rounded-full bg-foreground hover:opacity-90 disabled:opacity-45 text-background text-xs font-semibold shadow-xs"
+            className="tactile-press flex items-center gap-1.5 px-5 py-2 rounded-full bg-primary hover:opacity-90 disabled:opacity-45 text-primary-foreground text-xs font-semibold shadow-xs"
           >
             <Check className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Save Recipe</span>

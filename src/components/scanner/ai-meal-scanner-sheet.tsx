@@ -1019,7 +1019,7 @@ export function AiMealScannerSheet({
                   }}
                   className={`tactile-press flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs transition-colors ${
                     inputMode === 'photo'
-                      ? 'bg-foreground text-background font-semibold shadow-xs'
+                      ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
                       : 'text-muted-foreground hover:text-foreground font-medium'
                   }`}
                 >
@@ -1037,7 +1037,7 @@ export function AiMealScannerSheet({
                   }}
                   className={`tactile-press flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs transition-colors ${
                     inputMode === 'text'
-                      ? 'bg-foreground text-background font-semibold shadow-xs'
+                      ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
                       : 'text-muted-foreground hover:text-foreground font-medium'
                   }`}
                 >
@@ -1090,7 +1090,7 @@ export function AiMealScannerSheet({
                       <button
                         type="button"
                         onClick={() => cameraInputRef.current?.click()}
-                        className="tactile-press py-2.5 px-3 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 flex items-center justify-center gap-1.5 shadow-xs"
+                        className="tactile-press py-2.5 px-3 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 flex items-center justify-center gap-1.5 shadow-xs"
                       >
                         <Camera className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Take Photo</span>
@@ -1131,7 +1131,7 @@ export function AiMealScannerSheet({
                   />
                 </div>
               ) : (
-                /* Describe Meal (Text-Only Mode â€” strictly no voice/microphone UI) */
+                /* Describe Meal (Text-Only Mode — strictly no voice/microphone UI) */
                 <div className="space-y-3">
                   <div className="space-y-1.5">
                     <label
@@ -1180,7 +1180,7 @@ export function AiMealScannerSheet({
                     type="button"
                     onClick={handleAnalyzeMeal}
                     disabled={!contextPrompt.trim() || isAnalyzing}
-                    className="tactile-press w-full py-3 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 shadow-xs"
+                    className="tactile-press w-full py-3 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 shadow-xs"
                   >
                     {isAnalyzing ? (
                       <>
@@ -1295,7 +1295,7 @@ export function AiMealScannerSheet({
                   type="button"
                   onClick={handleAnalyzeMeal}
                   disabled={!imageDataUrl || isAnalyzing}
-                  className="tactile-press w-full py-3 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 shadow-xs"
+                  className="tactile-press w-full py-3 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 shadow-xs"
                 >
                   {isAnalyzing ? (
                     <>
@@ -1518,7 +1518,7 @@ export function AiMealScannerSheet({
                     type="button"
                     onClick={handleConfirmAndLog}
                     disabled={isSubmittingLog || !aiDraft?.items.length}
-                    className="tactile-press flex-1 py-3 px-4 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 shadow-xs"
+                    className="tactile-press flex-1 py-3 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 shadow-xs"
                   >
                     {isSubmittingLog ? (
                       <>

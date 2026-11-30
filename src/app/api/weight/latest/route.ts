@@ -5,11 +5,12 @@ import {
   getLatestWeightLog,
   recordShortcutSyncTimestamp,
 } from '@/lib/db/server-db';
+import { getRequestProfileId } from '@/lib/household/profiles';
 
 export const dynamic = 'force-dynamic';
 
 const KG_TO_LB = 2.20462;
-const DEFAULT_TIMEZONE = 'Asia/Manila';
+const DEFAULT_TIMEZONE = process.env.HOUSEHOLD_TIMEZONE?.trim() || 'America/Toronto';
 
 const EMPTY_WEIGHT_RESPONSE = {
   id: null,
@@ -100,16 +101,25 @@ export async function GET(request: Request) {
     const resolvedDate = getTodayDateInTimezone(timeZone);
     if (!resolvedDate) {
       return NextResponse.json(
-        { error: 'Invalid tz parameter. Expected a valid IANA timezone (e.g. Asia/Manila).' },
+        { error: 'Invalid tz parameter. Expected a valid IANA timezone (e.g. America/Toronto).' },
         { status: 400, headers: NO_STORE_HEADERS }
       );
     }
     targetDate = resolvedDate;
   }
 
+  // `?profile=p2` picks whose weight to return (defaults to the first person).
+  const profileId = getRequestProfileId(request);
+  if (!profileId) {
+    return NextResponse.json(
+      { error: 'Unknown household profile.' },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
+  }
+
   try {
     await recordShortcutSyncTimestamp();
-    const latest = await getLatestWeightLog(targetDate);
+    const latest = await getLatestWeightLog(targetDate, profileId);
     if (!latest) {
       return NextResponse.json(EMPTY_WEIGHT_RESPONSE, {
         status: 200,

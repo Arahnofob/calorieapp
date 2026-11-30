@@ -1,5 +1,6 @@
 "use client";
 
+import { HOME_REGION } from '@/lib/locale';
 import React from 'react';
 import { ChefHat, Globe, Pin, Plus } from 'lucide-react';
 import type { SearchableEntry } from '@/lib/foods/search-history';
@@ -64,9 +65,9 @@ export const FoodSearchRow = React.memo(function FoodSearchRow({
           <span className="text-xs font-semibold text-foreground line-clamp-1 group-hover:text-foreground">
             {itemName}
           </span>
-          {itemRegion === 'PH' && (
+          {itemRegion === HOME_REGION && (
             <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-md font-semibold bg-emerald-500/15 text-emerald-500 shrink-0">
-              PH
+              {HOME_REGION}
             </span>
           )}
           {isRecipe ? (
@@ -124,7 +125,7 @@ export const FoodSearchRow = React.memo(function FoodSearchRow({
           aria-pressed={isPinned}
           className={`touch-target p-1.5 rounded-full border transition-colors ${
             isPinned
-              ? 'bg-foreground text-background border-foreground'
+              ? 'bg-primary text-primary-foreground border-primary'
               : 'bg-card text-muted-foreground border-border hover:text-foreground'
           }`}
         >
@@ -134,7 +135,7 @@ export const FoodSearchRow = React.memo(function FoodSearchRow({
           type="button"
           onClick={(e) => onQuickLog(e, entry)}
           aria-label={`Quick log ${itemName}`}
-          className="touch-target p-1.5 rounded-full bg-card border border-border text-muted-foreground hover:bg-foreground hover:text-background hover:border-foreground transition-colors"
+          className="touch-target p-1.5 rounded-full bg-card border border-border text-muted-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
         </button>

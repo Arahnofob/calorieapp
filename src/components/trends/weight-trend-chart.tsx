@@ -65,7 +65,7 @@ export function WeightTrendChart({ points, unit, onLogFirst, className = '' }: W
           <button
             type="button"
             onClick={onLogFirst}
-            className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90 transition-opacity"
+            className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 transition-opacity"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Add Weigh-In</span>

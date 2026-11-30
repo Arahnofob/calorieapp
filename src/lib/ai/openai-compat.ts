@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { callClaude, ClaudeRequestError, getClaudeConfig } from './claude';
 
 export interface AiCandidate {
   apiKey: string;
@@ -8,6 +9,8 @@ export interface AiCandidate {
 }
 
 export interface ServerAiConfig {
+  /** 'anthropic' when ANTHROPIC_API_KEY is set (preferred), else the OpenAI-compatible endpoint. */
+  provider: 'anthropic' | 'openai-compat';
   isConfigured: boolean;
   baseUrl: string;
   apiKey: string;
@@ -114,6 +117,21 @@ function parseCsvEnv(raw: string | undefined): string[] {
  * Never exposes these variables to client code.
  */
 export function getServerAiConfig(): ServerAiConfig {
+  const claude = getClaudeConfig();
+  if (claude.isConfigured) {
+    return {
+      provider: 'anthropic',
+      isConfigured: true,
+      baseUrl: 'https://api.anthropic.com',
+      apiKey: claude.apiKey,
+      apiKeys: [claude.apiKey],
+      model: claude.model,
+      models: [claude.model],
+      candidates: [{ apiKey: claude.apiKey, model: claude.model, keyIndex: 0, modelIndex: 0 }],
+      customHeaders: {},
+    };
+  }
+
   const baseUrl = process.env.AI_BASE_URL?.trim() || '';
   const primaryApiKey = process.env.AI_API_KEY?.trim() || '';
   const primaryModel = process.env.AI_MODEL?.trim() || '';
@@ -156,6 +174,7 @@ export function getServerAiConfig(): ServerAiConfig {
 
   const isConfigured = Boolean(baseUrl && candidates.length > 0);
   return {
+    provider: 'openai-compat',
     isConfigured,
     baseUrl,
     apiKey: apiKeys[0] || '',
@@ -578,9 +597,25 @@ export async function callVisionChatCompletionWithMeta(
   const config = getServerAiConfig();
   if (!config.isConfigured) {
     throw new AiServiceError(
-      'AI service is not configured. Missing AI_BASE_URL, AI_API_KEY, or AI_MODEL in server environment.',
+      'AI service is not configured. Set ANTHROPIC_API_KEY (or AI_BASE_URL, AI_API_KEY and AI_MODEL) in the server environment.',
       503
     );
+  }
+
+  if (config.provider === 'anthropic') {
+    try {
+      const result = await callClaude(messages, {
+        maxTokens: options?.maxTokens,
+        timeoutMs: options?.timeoutMs,
+        signal: options?.signal,
+      });
+      return { content: result.content, model: result.model, keyIndex: 0 };
+    } catch (err: unknown) {
+      if (err instanceof ClaudeRequestError) {
+        throw new AiServiceError(sanitizeError(err.message, config.apiKeys), err.status);
+      }
+      throw err;
+    }
   }
 
   const endpoint = normalizeChatEndpoint(config.baseUrl);
@@ -668,12 +703,13 @@ export async function callVisionChatCompletion(
   const config = getServerAiConfig();
   if (!config.isConfigured) {
     throw new AiServiceError(
-      'AI service is not configured. Missing AI_BASE_URL, AI_API_KEY, or AI_MODEL in server environment.',
+      'AI service is not configured. Set ANTHROPIC_API_KEY (or AI_BASE_URL, AI_API_KEY and AI_MODEL) in the server environment.',
       503
     );
   }
 
-  const endpoint = normalizeChatEndpoint(config.baseUrl);
+  const endpoint =
+    config.provider === 'anthropic' ? config.baseUrl : normalizeChatEndpoint(config.baseUrl);
   const useCache = options?.enableCache ?? process.env.NODE_ENV !== 'test';
   const cacheKey = useCache
     ? buildCacheKey(

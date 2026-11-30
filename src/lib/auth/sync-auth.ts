@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 
 export const SYNC_SESSION_COOKIE = 'opencalory_sync_session';
-export const SYNC_SESSION_MAX_AGE_SECONDS = 2_592_000; // 30 days
+export const SYNC_SESSION_MAX_AGE_SECONDS = 15_552_000; // 180 days: enter the household password about twice a year
 
 export const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
@@ -20,6 +20,15 @@ function timingSafeEqualStrings(a: string, b: string, hmacKey: string): boolean 
 
 export function isSyncAuthConfigured(): boolean {
   return getSyncAccessKey().length > 0;
+}
+
+/**
+ * On a public deployment (Vercel) the household password is mandatory: without
+ * it anyone with the link could read both diaries and spend the AI budget.
+ * Self-hosted / local runs keep the upstream "no password" convenience.
+ */
+export function isHouseholdPasswordMissing(): boolean {
+  return !isSyncAuthConfigured() && process.env.VERCEL === '1';
 }
 
 export function verifyPassphrase(candidate: string): boolean {
@@ -107,7 +116,7 @@ function extractBearerToken(authHeader: string | null): string | null {
 
 export function isSyncRequestAuthenticated(request?: Request): boolean {
   if (!isSyncAuthConfigured()) {
-    return true;
+    return !isHouseholdPasswordMissing();
   }
   if (!request) {
     return false;
@@ -132,6 +141,16 @@ export function isSyncRequestAuthenticated(request?: Request): boolean {
 export function requireSyncAuth(request?: Request): NextResponse | null {
   if (isSyncRequestAuthenticated(request)) {
     return null;
+  }
+  if (isHouseholdPasswordMissing()) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: 'Setup needed: add SYNC_ACCESS_KEY (the household password) in your Vercel project settings.',
+        setupRequired: true,
+      },
+      { status: 503, headers: NO_STORE_HEADERS }
+    );
   }
   return NextResponse.json(
     { ok: false, error: 'Unauthorized', authRequired: true },

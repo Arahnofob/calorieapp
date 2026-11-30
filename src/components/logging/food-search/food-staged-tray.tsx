@@ -76,7 +76,7 @@ export const FoodStagedTray = React.memo(function FoodStagedTray({
             type="button"
             onClick={onLogAll}
             disabled={isLogging}
-            className="tactile-press px-3.5 py-1.5 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+            className="tactile-press px-3.5 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50"
           >
             Log All
           </button>

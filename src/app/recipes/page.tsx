@@ -306,7 +306,7 @@ export default function RecipesPage() {
               <button
                 type="button"
                 onClick={handleOpenCreateRecipe}
-                className="touch-target tactile-press shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-foreground hover:opacity-90 text-background text-xs font-semibold shadow-xs"
+                className="touch-target tactile-press shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary hover:opacity-90 text-primary-foreground text-xs font-semibold shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>New Recipe</span>
@@ -315,7 +315,7 @@ export default function RecipesPage() {
               <button
                 type="button"
                 onClick={handleOpenCreateCustomFood}
-                className="touch-target tactile-press shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-foreground hover:opacity-90 text-background text-xs font-semibold shadow-xs"
+                className="touch-target tactile-press shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary hover:opacity-90 text-primary-foreground text-xs font-semibold shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Create Custom Food</span>
@@ -343,7 +343,7 @@ export default function RecipesPage() {
               }}
               className={`relative tactile-press py-2 px-2.5 sm:px-4 rounded-full text-xs font-semibold transition-colors tabular-nums min-w-0 truncate ${
                 activeTab === 'recipes'
-                  ? 'text-background'
+                  ? 'text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -352,7 +352,7 @@ export default function RecipesPage() {
                   layoutId={isTestEnvironment() ? undefined : 'recipes-library-tab-pill'}
                   transition={SPRING_PILL}
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-full bg-foreground liquid-glass-active-pill"
+                  className="pointer-events-none absolute inset-0 rounded-full bg-primary liquid-glass-active-pill"
                 />
               )}
               <span className="relative z-10 truncate">
@@ -369,7 +369,7 @@ export default function RecipesPage() {
               }}
               className={`relative tactile-press py-2 px-2.5 sm:px-4 rounded-full text-xs font-semibold transition-colors tabular-nums min-w-0 truncate ${
                 activeTab === 'custom-foods'
-                  ? 'text-background'
+                  ? 'text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -378,7 +378,7 @@ export default function RecipesPage() {
                   layoutId={isTestEnvironment() ? undefined : 'recipes-library-tab-pill'}
                   transition={SPRING_PILL}
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-full bg-foreground liquid-glass-active-pill"
+                  className="pointer-events-none absolute inset-0 rounded-full bg-primary liquid-glass-active-pill"
                 />
               )}
               <span className="relative z-10 truncate">
@@ -490,13 +490,13 @@ export default function RecipesPage() {
                               {recipe.ingredients?.length || 0} ingredient
                               {recipe.ingredients?.length === 1 ? '' : 's'}
                             </span>
-                            <span>Â·</span>
+                            <span>·</span>
                             <span>
                               {recipe.basis === 'perServing'
                                 ? `${recipe.defaultServings} serving${recipe.defaultServings > 1 ? 's' : ''}`
                                 : 'per 100g'}
                             </span>
-                            <span>Â·</span>
+                            <span>·</span>
                             <span>{recipe.totalGrams}g raw</span>
                           </div>
                           {hasCookedWeight && (
@@ -607,7 +607,7 @@ export default function RecipesPage() {
                                 .map((ing) => ing.name)
                                 .filter(Boolean)
                                 .slice(0, 4)
-                                .join(' Â· ') +
+                                .join(' · ') +
                               (recipe.ingredients.length > 4
                                 ? ` +${recipe.ingredients.length - 4}`
                                 : '')
@@ -624,7 +624,7 @@ export default function RecipesPage() {
                             type="button"
                             onClick={() => setPortionPickerRecipe(recipe)}
                             aria-label={`Log ${recipe.name}`}
-                            className="touch-target tactile-press flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-foreground hover:opacity-90 text-background text-xs font-semibold shadow-xs"
+                            className="touch-target tactile-press flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary hover:opacity-90 text-primary-foreground text-xs font-semibold shadow-xs"
                           >
                             <Utensils className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Log</span>
@@ -695,7 +695,7 @@ export default function RecipesPage() {
                   <button
                     type="button"
                     onClick={handleOpenCreateRecipe}
-                    className="tactile-press inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-foreground hover:opacity-90 text-background text-xs font-semibold shadow-xs"
+                    className="tactile-press inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary hover:opacity-90 text-primary-foreground text-xs font-semibold shadow-xs"
                   >
                     <Plus className="w-4 h-4" aria-hidden="true" />
                     <span>New Recipe</span>
@@ -864,7 +864,7 @@ export default function RecipesPage() {
                           type="button"
                           onClick={() => void handleLogCustomFood(item)}
                           aria-label={`Log ${item.name}`}
-                          className="touch-target tactile-press flex items-center gap-1.5 px-4 py-2 rounded-full bg-foreground hover:opacity-90 text-background text-xs font-semibold shadow-xs"
+                          className="touch-target tactile-press flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary hover:opacity-90 text-primary-foreground text-xs font-semibold shadow-xs"
                         >
                           <Utensils className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Log</span>
@@ -892,7 +892,7 @@ export default function RecipesPage() {
                   <button
                     type="button"
                     onClick={handleOpenCreateCustomFood}
-                    className="tactile-press inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-foreground hover:opacity-90 text-background text-xs font-semibold shadow-xs"
+                    className="tactile-press inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary hover:opacity-90 text-primary-foreground text-xs font-semibold shadow-xs"
                   >
                     <Plus className="w-4 h-4" aria-hidden="true" />
                     <span>Create Custom Food</span>

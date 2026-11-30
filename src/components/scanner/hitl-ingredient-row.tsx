@@ -182,7 +182,7 @@ export const HitlIngredientRow = React.memo(function HitlIngredientRow({
               onClick={() => handleMultiplierClick(m)}
               className={`tactile-press px-2.5 py-1 text-[11px] font-semibold rounded-full border ${
                 isSelected
-                  ? 'bg-foreground text-background border-foreground shadow-xs'
+                  ? 'bg-primary text-primary-foreground border-primary shadow-xs'
                   : 'bg-surface-elevated border-border text-foreground/80 hover:text-foreground'
               }`}
             >

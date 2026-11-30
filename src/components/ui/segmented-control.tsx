@@ -40,9 +40,9 @@ export function SegmentedControl<T extends string>({
   dataTestId,
   className = "p-1 bg-surface-sub",
   buttonClassName = "px-3 py-2 sm:py-1.5 text-xs",
-  activeClassName = "text-background font-semibold",
+  activeClassName = "text-primary-foreground font-semibold",
   inactiveClassName = "text-muted-foreground hover:text-foreground font-medium",
-  thumbClassName = "bg-foreground",
+  thumbClassName = "bg-primary",
 }: SegmentedControlProps<T>) {
   const controlId = useId();
   const isTest = isTestEnvironment();

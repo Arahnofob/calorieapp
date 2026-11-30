@@ -1,14 +1,15 @@
+import { APP_NAME } from '@/lib/app-config';
 import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'openCalory',
-    short_name: 'openCalory',
-    description: 'Offline-first, adherence-neutral calorie & macro tracking PWA',
+    name: APP_NAME,
+    short_name: APP_NAME,
+    description: 'Our household calorie and macro tracker',
     start_url: '/',
     display: 'standalone',
-    background_color: '#121316',
-    theme_color: '#121316',
+    background_color: '#fff6ee',
+    theme_color: '#f26a2e',
     icons: [
       {
         src: '/icons/icon-192.png',

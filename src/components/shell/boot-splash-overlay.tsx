@@ -1,10 +1,12 @@
 "use client";
 
+import { APP_NAME } from "@/lib/app-config";
 import React from "react";
-import { Check, Lock, ShieldCheck } from "lucide-react";
+import { Check, Lock, ShieldCheck, Users } from "lucide-react";
 import { SyncUnlockCard } from "@/components/auth/sync-unlock-modal";
+import type { HouseholdProfile } from "@/lib/household/profiles";
 
-export type BootOverlayMode = "checking" | "confirmed" | "locked";
+export type BootOverlayMode = "checking" | "confirmed" | "locked" | "pick-profile";
 
 export interface BootSplashOverlayProps {
   visible: boolean;
@@ -12,6 +14,8 @@ export interface BootSplashOverlayProps {
   statusLabel: string;
   mode?: BootOverlayMode;
   onUnlocked?: () => void;
+  profiles?: HouseholdProfile[];
+  onPickProfile?: (profileId: string) => void;
 }
 
 /**
@@ -26,6 +30,8 @@ export function BootSplashOverlay({
   statusLabel,
   mode = "checking",
   onUnlocked,
+  profiles = [],
+  onPickProfile,
 }: BootSplashOverlayProps) {
   if (!visible) return null;
 
@@ -36,14 +42,17 @@ export function BootSplashOverlay({
   const circumference = 2 * Math.PI * radius;
   const arcSpan = circumference * (240 / 360);
   const isConfirmed = mode === "confirmed";
-  const isLocked = mode === "locked";
+  const isPicking = mode === "pick-profile";
+  const isLocked = mode === "locked" || isPicking;
 
   return (
     <div
       role={isLocked ? "dialog" : "status"}
       aria-modal={isLocked ? "true" : undefined}
       aria-live={isLocked ? undefined : "polite"}
-      aria-label={isLocked ? "Cloud Sync Access Required" : statusLabel}
+      aria-label={
+        isPicking ? "Who is using this phone?" : isLocked ? "Household password required" : statusLabel
+      }
       data-testid="boot-splash-overlay"
       data-boot-mode={mode}
       className={`fixed inset-0 z-[90] flex flex-col items-center justify-center px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-background overflow-y-auto ${
@@ -147,7 +156,7 @@ export function BootSplashOverlay({
         {/* Brand Wordmark + Live Status Pill */}
         <div className="flex flex-col items-center gap-2 text-center boot-copy-enter">
           <span className="text-2xl font-bold tracking-tight text-foreground">
-            openCalory
+            {APP_NAME}
           </span>
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full surface-glass-pill text-xs font-medium text-muted-foreground tabular-nums">
             <span
@@ -165,7 +174,47 @@ export function BootSplashOverlay({
         </div>
 
         {/* Locked Cloud Sync Passphrase Gate (blocks all routes until unlocked) */}
-        {isLocked && (
+        {isPicking && (
+          <div
+            data-testid="boot-profile-picker"
+            className="w-full surface-elevated-sheet rounded-3xl p-5 space-y-3.5 animate-modal-in"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-[var(--macro-calories)]/15 border border-[var(--macro-calories)]/25 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+                <Users className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-sm font-bold text-foreground tracking-tight">
+                  Who is using this phone?
+                </h1>
+                <p className="text-[11px] text-muted-foreground">
+                  You can switch later in Settings
+                </p>
+              </div>
+            </div>
+            <div className="grid gap-2">
+              {profiles.map((profile) => (
+                <button
+                  key={profile.id}
+                  type="button"
+                  data-testid={`pick-profile-${profile.id}`}
+                  onClick={() => onPickProfile?.(profile.id)}
+                  className="w-full flex items-center gap-3 rounded-2xl border border-border/60 bg-surface-sub px-4 py-3 text-left text-sm font-semibold text-foreground active:scale-[0.98] transition-transform"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="w-9 h-9 rounded-full bg-card border border-border/60 flex items-center justify-center text-base font-bold"
+                  >
+                    {profile.name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="truncate">{profile.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {isLocked && !isPicking && (
           <div
             data-testid="boot-sync-gate-card"
             className="w-full surface-elevated-sheet rounded-3xl p-5 space-y-3.5 animate-modal-in"
@@ -176,10 +225,10 @@ export function BootSplashOverlay({
               </div>
               <div className="min-w-0">
                 <h1 className="text-sm font-bold text-foreground tracking-tight">
-                  Cloud Sync Passphrase Required
+                  Household password
                 </h1>
                 <p className="text-[11px] text-muted-foreground">
-                  Verify access to load your nutrition workspace
+                  Enter the password you both share
                 </p>
               </div>
             </div>

@@ -186,31 +186,31 @@ describe('GET /api/weight/latest and GET /api/weight/status', () => {
     });
   });
 
-  it('defaults to Asia/Manila timezone and respects ?tz= across UTC midnight boundary', async () => {
+  it('defaults to America/Toronto timezone and respects ?tz= across UTC midnight boundary', async () => {
     process.env.SHORTCUT_API_KEY = 'shortcut-secret';
 
-    // 2026-11-20T16:30:00.000Z is 2026-11-21 00:30:00 in Asia/Manila (+08:00),
-    // but still 2026-11-20 in UTC.
+    // 2026-11-21T03:30:00.000Z is still 2026-11-20 22:30 in Toronto (-05:00),
+    // but already 2026-11-21 in UTC.
     vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-11-20T16:30:00.000Z'));
+    vi.setSystemTime(new Date('2026-11-21T03:30:00.000Z'));
 
     await applyTableMutation({
       table: 'weightLogs',
       op: 'put',
       values: [
         {
-          id: 'w_nov20',
-          date: '2026-11-20',
+          id: 'w_nov21',
+          date: '2026-11-21',
           weightKg: 77.0,
           source: 'manual',
-          recordedAt: '2026-11-20T08:00:00.000Z',
+          recordedAt: '2026-11-21T03:00:00.000Z',
           createdAt: 1000,
           updatedAt: 1000,
         },
       ],
     });
 
-    // Default tz (Asia/Manila -> 2026-11-21): should NOT return 2026-11-20 entry
+    // Default tz (Toronto -> 2026-11-20): should NOT return the 2026-11-21 entry
     const defaultTzRes = await GET(
       new Request('http://localhost/api/weight/latest', {
         headers: { Authorization: 'Bearer shortcut-secret' },
@@ -219,7 +219,7 @@ describe('GET /api/weight/latest and GET /api/weight/status', () => {
     expect(defaultTzRes.status).toBe(200);
     expect(await defaultTzRes.json()).toEqual(EMPTY_PAYLOAD);
 
-    // Explicit ?tz=UTC (-> 2026-11-20): SHOULD return 2026-11-20 entry
+    // Explicit ?tz=UTC (-> 2026-11-21): SHOULD return the 2026-11-21 entry
     const utcTzRes = await GET(
       new Request('http://localhost/api/weight/latest?tz=UTC', {
         headers: { Authorization: 'Bearer shortcut-secret' },
@@ -227,43 +227,81 @@ describe('GET /api/weight/latest and GET /api/weight/status', () => {
     );
     expect(utcTzRes.status).toBe(200);
     expect(await utcTzRes.json()).toEqual({
-      id: 'w_nov20',
-      date: '2026-11-20',
+      id: 'w_nov21',
+      date: '2026-11-21',
       weight_kg: 77,
       weight_lb: 169.76,
-      recorded_at: '2026-11-20T08:00:00.000Z',
+      recorded_at: '2026-11-21T03:00:00.000Z',
     });
 
-    // Now log a 2026-11-21 entry and verify default Asia/Manila returns it
+    // Log a 2026-11-20 entry and verify the default Toronto day returns it
     await applyTableMutation({
       table: 'weightLogs',
       op: 'put',
       values: [
         {
-          id: 'w_nov21',
-          date: '2026-11-21',
+          id: 'w_nov20',
+          date: '2026-11-20',
           weightKg: 76.5,
           source: 'manual',
-          recordedAt: '2026-11-20T16:30:00.000Z',
+          recordedAt: '2026-11-20T23:00:00.000Z',
           createdAt: 2000,
           updatedAt: 2000,
         },
       ],
     });
 
-    const manilaRes = await GET(
-      new Request('http://localhost/api/weight/latest?tz=Asia/Manila', {
+    const torontoRes = await GET(
+      new Request('http://localhost/api/weight/latest', {
         headers: { Authorization: 'Bearer shortcut-secret' },
       })
     );
-    expect(manilaRes.status).toBe(200);
-    expect(await manilaRes.json()).toEqual({
-      id: 'w_nov21',
-      date: '2026-11-21',
+    expect(torontoRes.status).toBe(200);
+    expect(await torontoRes.json()).toEqual({
+      id: 'w_nov20',
+      date: '2026-11-20',
       weight_kg: 76.5,
       weight_lb: 168.65,
-      recorded_at: '2026-11-20T16:30:00.000Z',
+      recorded_at: '2026-11-20T23:00:00.000Z',
     });
+  });
+
+  it("returns each household member's own weight via ?profile=", async () => {
+    process.env.SHORTCUT_API_KEY = 'shortcut-secret';
+    process.env.HOUSEHOLD_MEMBERS = 'Alex,Sam';
+    try {
+      for (const [profileId, kg] of [['p1', 80], ['p2', 60]] as const) {
+        await applyTableMutation({
+          table: 'weightLogs',
+          op: 'put',
+          profileId,
+          values: [
+            {
+              id: `w_${profileId}`,
+              date: '2026-11-20',
+              weightKg: kg,
+              source: 'manual',
+              recordedAt: '2026-11-20T08:00:00.000Z',
+              createdAt: 1000,
+              updatedAt: 1000,
+            },
+          ],
+        });
+      }
+      const fetchFor = async (query: string) =>
+        (
+          await GET(
+            new Request(`http://localhost/api/weight/latest?date=2026-11-20${query}`, {
+              headers: { Authorization: 'Bearer shortcut-secret' },
+            })
+          )
+        ).json();
+      expect((await fetchFor('')).weight_kg).toBe(80);
+      expect((await fetchFor('&profile=p1')).weight_kg).toBe(80);
+      expect((await fetchFor('&profile=p2')).weight_kg).toBe(60);
+    } finally {
+      delete process.env.HOUSEHOLD_MEMBERS;
+    }
   });
 
   it('returns 400 for invalid ?date or ?tz query parameters', async () => {

@@ -8,11 +8,11 @@ import { PwaRegister } from '@/components/shell/pwa-register';
 
 describe('Task 13: Manifest, Service Worker & PwaRegister', () => {
   describe('manifest.ts', () => {
-    it('returns standalone PWA manifest for openCalory', () => {
+    it('returns standalone PWA manifest named after the app', () => {
       const m = manifest();
-      expect(m.name).toBe('openCalory');
-      expect(m.short_name).toBe('openCalory');
-      expect(m.description).toBe('Offline-first, adherence-neutral calorie & macro tracking PWA');
+      expect(m.name).toBe('Calorie App');
+      expect(m.short_name).toBe('Calorie App');
+      expect(m.description).toBe('Our household calorie and macro tracker');
       expect(m.start_url).toBe('/');
       expect(m.display).toBe('standalone');
       expect(m.background_color).toBe('#121316');

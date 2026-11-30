@@ -29,13 +29,14 @@ export async function GET(request: NextRequest) {
   }
 
   const countryParam = (searchParams.get('country') ?? 'world').toLowerCase();
-  const country = countryParam === 'ph' ? 'ph' : 'world';
+  // Any two-letter country site (ca.openfoodfacts.org, de., ...) or the world site.
+  const country = /^[a-z]{2}$/.test(countryParam) ? countryParam : 'world';
   const rawPageSize = Number(searchParams.get('page_size') ?? searchParams.get('pageSize') ?? '12');
   const pageSize = Number.isFinite(rawPageSize)
     ? Math.max(1, Math.min(50, Math.round(rawPageSize)))
     : 12;
 
-  const host = country === 'ph' ? 'ph.openfoodfacts.org' : 'world.openfoodfacts.org';
+  const host = `${country}.openfoodfacts.org`;
   const targetUrl = new URL(`https://${host}/cgi/search.pl`);
   targetUrl.searchParams.set('search_terms', query);
   targetUrl.searchParams.set('search_simple', '1');

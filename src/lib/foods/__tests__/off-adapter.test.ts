@@ -459,13 +459,13 @@ describe('Open Food Facts Adapter & Barcode Waterfall', () => {
   });
 
   describe('OFF search route & serving options extraction', () => {
-    test('parseOffProduct extracts countable servingOptions and PH region when metadata exists', () => {
+    test('parseOffProduct extracts countable servingOptions and the home (CA) region when metadata exists', () => {
       const item = parseOffProduct('4800016644801', {
         status: 1,
         product: {
           product_name: 'Pancit Canton Original',
           brands: 'Lucky Me!',
-          countries_tags: ['en:philippines'],
+          countries_tags: ['en:canada', 'en:philippines'],
           serving_size: '1 pack (80 g)',
           serving_quantity: 80,
           serving_quantity_unit: 'g',
@@ -479,7 +479,7 @@ describe('Open Food Facts Adapter & Barcode Waterfall', () => {
       });
 
       expect(item).not.toBeNull();
-      expect(item?.region).toBe('PH');
+      expect(item?.region).toBe('CA');
       expect(item?.servingWeightGrams).toBe(80);
       expect(item?.servingOptions?.map((o) => o.unit)).toEqual(['pack', 'g']);
       expect(item?.servingOptions?.[0].grams).toBe(80);
@@ -524,7 +524,7 @@ describe('Open Food Facts Adapter & Barcode Waterfall', () => {
       expect(String(fetchSpy.mock.calls[1][0])).toContain('https://world.openfoodfacts.org/cgi/search.pl');
     });
 
-    test('searchOffFoods filters stubs and tags PH catalog products', async () => {
+    test('searchOffFoods filters stubs and tags home-country (CA) products', async () => {
       vi.spyOn(globalThis, 'fetch').mockResolvedValue(
         new Response(
           JSON.stringify({
@@ -543,10 +543,12 @@ describe('Open Food Facts Adapter & Barcode Waterfall', () => {
         )
       );
 
-      const hits = await searchOffFoods('pancit', { country: 'ph' });
+      const fetchSpy = vi.mocked(globalThis.fetch);
+      const hits = await searchOffFoods('pancit', { country: 'home' });
+      expect(String(fetchSpy.mock.calls[0][0])).toContain('country=ca');
       expect(hits).toHaveLength(1);
       expect(hits[0].id).toBe('off:4800016644801');
-      expect(hits[0].region).toBe('PH');
+      expect(hits[0].region).toBe('CA');
       expect(hits[0].servingOptions?.[0].unit).toBe('pack');
     });
   });

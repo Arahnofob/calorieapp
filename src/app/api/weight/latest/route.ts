@@ -101,7 +101,7 @@ export async function GET(request: Request) {
     const resolvedDate = getTodayDateInTimezone(timeZone);
     if (!resolvedDate) {
       return NextResponse.json(
-        { error: 'Invalid tz parameter. Expected a valid IANA timezone (e.g. Asia/Manila).' },
+        { error: 'Invalid tz parameter. Expected a valid IANA timezone (e.g. America/Toronto).' },
         { status: 400, headers: NO_STORE_HEADERS }
       );
     }

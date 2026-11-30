@@ -385,7 +385,7 @@ export function RecipeBuilderModal({
       if (cancelled) return;
       const onlineMatches: FoodItem[] = [];
       const providers = [
-        searchOffFoods(q, { country: 'ph', signal: abortController.signal }).catch(() => [] as FoodItem[]),
+        searchOffFoods(q, { country: 'home', signal: abortController.signal }).catch(() => [] as FoodItem[]),
         searchUsdaFoods(q, { signal: abortController.signal, includeBranded: true }).catch(() => [] as FoodItem[]),
         searchOffFoods(q, { country: 'world', signal: abortController.signal }).catch(() => [] as FoodItem[]),
       ];

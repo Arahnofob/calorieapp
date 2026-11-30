@@ -1,5 +1,6 @@
 "use client";
 
+import { APP_NAME } from "@/lib/app-config";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -87,14 +88,14 @@ export function DesktopSidebar({
           className="group flex items-center gap-2.5 px-2 py-1.5 rounded-2xl hover:bg-surface-sub/60 transition-colors"
         >
           <span className="w-8 h-8 rounded-full liquid-pill-primary flex items-center justify-center text-xs font-bold tracking-tight shrink-0 transition-transform duration-300 group-hover:scale-105">
-            oC
+            {APP_NAME.slice(0, 2)}
           </span>
           <div className="min-w-0">
             <div className="text-sm font-bold tracking-tight text-foreground leading-none">
-              openCalory
+              {APP_NAME}
             </div>
             <div className="text-[11px] text-muted-foreground mt-0.5 truncate">
-              Calibration Cockpit
+              Our household tracker
             </div>
           </div>
         </Link>

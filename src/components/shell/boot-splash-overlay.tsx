@@ -1,5 +1,6 @@
 "use client";
 
+import { APP_NAME } from "@/lib/app-config";
 import React from "react";
 import { Check, Lock, ShieldCheck, Users } from "lucide-react";
 import { SyncUnlockCard } from "@/components/auth/sync-unlock-modal";
@@ -155,7 +156,7 @@ export function BootSplashOverlay({
         {/* Brand Wordmark + Live Status Pill */}
         <div className="flex flex-col items-center gap-2 text-center boot-copy-enter">
           <span className="text-2xl font-bold tracking-tight text-foreground">
-            {process.env.NEXT_PUBLIC_APP_NAME || "Calorie App"}
+            {APP_NAME}
           </span>
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full surface-glass-pill text-xs font-medium text-muted-foreground tabular-nums">
             <span

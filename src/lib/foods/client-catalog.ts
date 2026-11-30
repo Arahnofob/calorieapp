@@ -1,3 +1,4 @@
+import { HOME_REGION } from '@/lib/locale';
 import type { FoodItem } from '@/types/nutrition';
 import type { CatalogManifest } from '@/lib/foods/catalog-schema';
 import { normalizeBarcode } from '@/lib/foods/dedup';
@@ -626,7 +627,8 @@ export async function searchClientCatalog(
   query: string,
   options?: { limit?: number; region?: string; signal?: AbortSignal }
 ): Promise<{ items: FoodItem[]; source: 'opfs' | 'server' }> {
-  return defaultController.search(query, options);
+  // Rank the household's home-country products first unless a caller overrides it.
+  return defaultController.search(query, { region: HOME_REGION, ...options });
 }
 
 export async function lookupClientCatalogBarcode(barcode: string): Promise<FoodItem | null> {

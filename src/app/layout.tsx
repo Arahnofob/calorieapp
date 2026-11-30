@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/lib/app-config";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/theme-provider";
@@ -6,8 +7,6 @@ import { VisualViewportSync } from "@/components/shell/visual-viewport-sync";
 import { AppBootGate } from "@/components/shell/app-boot-gate";
 import { MotionRoot } from "@/components/motion/motion-primitives";
 import { RouteDirectionProvider } from "@/components/motion/route-direction-context";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -21,8 +20,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "openCalory - Adherence-Neutral Macro & Calorie Tracker",
-  description: "100% free, offline-first calorie and macro tracking with AI meal scanning and adherence-neutral analytics.",
+  title: APP_NAME,
+  description: "Our household calorie and macro tracker with barcode and photo logging.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -34,7 +33,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "openCalory",
+    title: APP_NAME,
   },
   formatDetection: {
     telephone: false,
@@ -77,8 +76,6 @@ export default function RootLayout({
               <AppBootGate>{children}</AppBootGate>
             </RouteDirectionProvider>
           </MotionRoot>
-          <Analytics />
-          <SpeedInsights />
         </ThemeProvider>
       </body>
     </html>

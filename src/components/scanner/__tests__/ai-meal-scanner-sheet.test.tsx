@@ -277,8 +277,8 @@ describe('Task 10: AI Meal Scanner Sheet & HITL Review', () => {
 
     // Stage 1: Image Intake only (no context prompt or Analyze button yet)
     expect(screen.getByText(/ai meal scanner/i)).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText(/cooking oil, sauces, prep style/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /analyze meal/i })).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/half portion, fried in butter/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /analyze (meal|photo)/i })).not.toBeInTheDocument();
 
     // Upload an image file
     const file = new File(['fake-image'], 'meal.jpg', { type: 'image/jpeg' });
@@ -292,14 +292,14 @@ describe('Task 10: AI Meal Scanner Sheet & HITL Review', () => {
     });
 
     // Type what's in the meal (HITL before vision scan)
-    const promptTextarea = screen.getByPlaceholderText(/cooking oil, sauces, prep style/i);
+    const promptTextarea = screen.getByPlaceholderText(/half portion, fried in butter/i);
     fireEvent.change(promptTextarea, { target: { value: 'Cooked with 1 tbsp butter and garlic' } });
 
     // Vision scan has NOT fired automatically on upload
     expect(fetchSpy).not.toHaveBeenCalled();
 
     // Click Analyze Meal
-    const analyzeBtn = screen.getByRole('button', { name: /analyze meal/i });
+    const analyzeBtn = screen.getByRole('button', { name: /analyze (meal|photo)/i });
     expect(analyzeBtn).not.toBeDisabled();
     fireEvent.click(analyzeBtn);
 
@@ -326,6 +326,14 @@ describe('Task 10: AI Meal Scanner Sheet & HITL Review', () => {
   });
 
   // 6. Pre-Scan HITL error handling retains image & context prompt
+  test('quick detail chips add and remove text in the photo note', async () => {
+    const { toggleChipText } = await import('../ai-meal-scanner-sheet');
+    expect(toggleChipText('', 'Half portion')).toBe('Half portion');
+    expect(toggleChipText('Half portion', 'Fried in oil')).toBe('Half portion, Fried in oil');
+    expect(toggleChipText('Half portion, Fried in oil', 'half portion')).toBe('Fried in oil');
+    expect(toggleChipText('2 eggs', 'With butter')).toBe('2 eggs, With butter');
+  });
+
   test('Pre-Scan HITL shows inline error banner on scan failure while retaining image & context prompt', async () => {
     const mockClose = vi.fn();
     const mockBitmap = { width: 500, height: 500, close: mockClose };
@@ -360,10 +368,10 @@ describe('Task 10: AI Meal Scanner Sheet & HITL Review', () => {
       expect(screen.getByAltText(/meal preview/i)).toBeInTheDocument();
     });
 
-    const promptTextarea = screen.getByPlaceholderText(/cooking oil, sauces, prep style/i);
+    const promptTextarea = screen.getByPlaceholderText(/half portion, fried in butter/i);
     fireEvent.change(promptTextarea, { target: { value: 'Keep my prompt intact' } });
 
-    fireEvent.click(screen.getByRole('button', { name: /analyze meal/i }));
+    fireEvent.click(screen.getByRole('button', { name: /analyze (meal|photo)/i }));
 
     // Error banner appears
     await waitFor(() => {
@@ -541,7 +549,7 @@ describe('Task 10: AI Meal Scanner Sheet & HITL Review', () => {
     // Should be back to Stage 1 with clean state (no leftover image preview, back on upload screen)
     expect(screen.queryByAltText(/meal preview/i)).not.toBeInTheDocument();
     expect(screen.getByText(/take photo or upload image/i)).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText(/cooking oil, sauces, prep style/i)).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/half portion, fried in butter/i)).not.toBeInTheDocument();
   });
 
   // 11. Regression: Refine with AI updates baselineGrams cleanly

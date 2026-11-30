@@ -1,7 +1,7 @@
 "use client";
 
 import { loggingTargetLabel } from '@/lib/meals/label';
-import { getLang } from '@/lib/i18n';
+import { getLang, tr } from '@/lib/i18n';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Camera,
@@ -202,6 +202,28 @@ export interface AiMealScannerSheetProps {
   mealSlot?: string;
   enableSpeculativeScan?: boolean;
   onClose: () => void;
+}
+
+/** Quick details for the photo note; tapping one adds or removes it. */
+const CONTEXT_CHIPS = [
+  'Half portion',
+  'Big portion',
+  'Fried in oil',
+  'With butter',
+  'With sauce',
+  'No oil',
+  'Homemade',
+  'Restaurant',
+] as const;
+
+export function toggleChipText(current: string, chip: string): string {
+  const parts = current
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const exists = parts.some((p) => p.toLowerCase() === chip.toLowerCase());
+  const next = exists ? parts.filter((p) => p.toLowerCase() !== chip.toLowerCase()) : [...parts, chip];
+  return next.join(', ');
 }
 
 export function AiMealScannerSheet({
@@ -1085,7 +1107,7 @@ export function AiMealScannerSheet({
                       Take photo or upload image
                     </span>
                     <span className="text-[11px] text-muted-foreground mt-1 text-center">
-                      Next, tell the AI what&apos;s in your meal before scanning for higher accuracy
+                      {tr('Then add a short note if you like (optional) for a more accurate estimate')}
                     </span>
 
                     <div
@@ -1251,7 +1273,7 @@ export function AiMealScannerSheet({
                     <img
                       src={imageDataUrl ?? undefined}
                       alt="Meal preview"
-                      className="w-full h-44 object-cover"
+                      className="w-full h-28 object-cover"
                     />
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white text-xs font-medium">
                       <Upload className="w-4 h-4" />
@@ -1273,24 +1295,45 @@ export function AiMealScannerSheet({
               <div className="space-y-1.5">
                 <label
                   htmlFor="meal-context-prompt"
-                  className="text-xs font-semibold text-foreground flex items-center justify-between"
+                  className="text-sm font-semibold text-foreground flex items-baseline justify-between gap-2"
                 >
-                  <span>Tell AI what&apos;s in the meal</span>
-                  <span className="text-[10px] font-medium text-primary">
-                    Before vision scan
-                  </span>
+                  <span>{tr('Add details')}</span>
+                  <span className="text-[11px] font-medium text-muted-foreground">{tr('optional')}</span>
                 </label>
                 <textarea
                   id="meal-context-prompt"
+                  data-testid="meal-context-prompt"
                   value={contextPrompt}
                   onChange={(e) => setContextPrompt(e.target.value)}
-                  placeholder="List ingredients, cooking oil, sauces, prep style, or weights (e.g. 2 tbsp olive oil, grilled chicken breast, basmati rice)..."
-                  rows={3}
-                  autoFocus
-                  className="w-full p-3 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:outline-none focus:border-border-focus text-foreground placeholder:text-muted-foreground/60 resize-none"
+                  placeholder={tr('e.g. half portion, fried in butter, 2 tbsp sour cream')}
+                  rows={2}
+                  className="w-full p-3 text-base sm:text-sm rounded-xl bg-surface-sub border border-border focus:outline-none focus:border-border-focus text-foreground placeholder:text-muted-foreground/60 resize-none"
                 />
-                <p className="text-[10px] text-muted-foreground">
-                  The AI combines your notes with the photo so hidden oils, sauces, and ingredients aren&apos;t guessed wrong.
+                {/* One-tap details that change the estimate the most */}
+                <div className="flex flex-wrap gap-1.5" data-testid="meal-context-chips">
+                  {CONTEXT_CHIPS.map((chip) => {
+                    const text = tr(chip);
+                    const active = contextPrompt
+                      .split(',')
+                      .map((p) => p.trim().toLowerCase())
+                      .includes(text.toLowerCase());
+                    return (
+                      <button
+                        key={chip}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setContextPrompt((prev) => toggleChipText(prev, text))}
+                        className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                          active ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-foreground border-border'
+                        }`}
+                      >
+                        {text}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  {tr('Details like portion size or cooking oil make the estimate much more accurate. You can also dictate with the mic on the keyboard.')}
                 </p>
               </div>
 
@@ -1314,7 +1357,7 @@ export function AiMealScannerSheet({
                   ) : (
                     <>
                       <Sparkles className="w-4 h-4" />
-                      <span>Analyze Meal</span>
+                      <span>{contextPrompt.trim() ? tr('Analyze photo + note') : tr('Analyze photo')}</span>
                     </>
                   )}
                 </button>

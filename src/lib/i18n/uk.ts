@@ -917,6 +917,24 @@ export const UK_DICTIONARY: Record<string, string> = {
   'Could not send a test notification.': 'Не вдалося надіслати тестове сповіщення.',
   'Notifications are blocked. Allow them in iPhone Settings → Forkcast.': 'Сповіщення заблоковано. Дозвольте їх у «Параметри» iPhone → Forkcast.',
   'Could not turn on reminders. Try again.': 'Не вдалося увімкнути нагадування. Спробуйте ще раз.',
+  // ---- Photo note
+  'Add details': 'Додайте деталі',
+  optional: 'необов’язково',
+  'e.g. half portion, fried in butter, 2 tbsp sour cream': 'напр. пів порції, смажене на маслі, 2 ст. л. сметани',
+  'Half portion': 'Пів порції',
+  'Big portion': 'Велика порція',
+  'Fried in oil': 'Смажене на олії',
+  'With butter': 'З маслом',
+  'With sauce': 'Із соусом',
+  'No oil': 'Без олії',
+  Homemade: 'Домашнє',
+  Restaurant: 'Ресторан',
+  'Details like portion size or cooking oil make the estimate much more accurate. You can also dictate with the mic on the keyboard.':
+    'Деталі на кшталт розміру порції чи олії роблять оцінку значно точнішою. Можна також надиктувати через мікрофон на клавіатурі.',
+  'Analyze photo': 'Аналізувати фото',
+  'Analyze photo + note': 'Аналізувати фото й нотатку',
+  'Then add a short note if you like (optional) for a more accurate estimate': 'Потім за бажанням додайте коротку нотатку — оцінка буде точнішою',
+  'Analyzing meal with your notes...': 'Аналізуємо страву з вашими нотатками...',
 };
 
 type Replacer = (m: RegExpExecArray) => string;

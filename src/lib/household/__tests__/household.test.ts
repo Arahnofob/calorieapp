@@ -138,6 +138,14 @@ describe('household data separation (server-db)', () => {
     expect(p2.tables.tombstones.find((t) => t.recordId === 'b1')).toBeUndefined();
   });
 
+  it('keeps body measurements personal', async () => {
+    const m = (id: string, waist: number) => ({ id, date: '2026-11-30', sites: { waist }, createdAt: 1, updatedAt: 1 });
+    await applyTableMutation({ table: 'bodyMeasurements', op: 'put', values: [m('m1', 80)], profileId: 'p1' });
+    await applyTableMutation({ table: 'bodyMeasurements', op: 'put', values: [m('m2', 70)], profileId: 'p2' });
+    expect((await getAllCentralTables('p1')).tables.bodyMeasurements.map((x) => x.sites.waist)).toEqual([80]);
+    expect((await getAllCentralTables('p2')).tables.bodyMeasurements.map((x) => x.sites.waist)).toEqual([70]);
+  });
+
   it('merges a sync push into the pushing profile only', async () => {
     await syncCentralTables(
       { foodLogs: [makeLog('a1')], customRecipes: [makeRecipe('r1')] },

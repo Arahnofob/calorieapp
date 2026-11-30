@@ -8,6 +8,7 @@ import type {
   UserGoals,
   WeightLogEntry,
   PinnedFood,
+  BodyMeasurementEntry,
 } from '@/types/nutrition';
 
 export const MacroNutrientsSchema = z.object({
@@ -185,6 +186,17 @@ export const WeightLogEntrySchema = z.object({
   updatedAt: z.number(),
 });
 
+export const MeasurementSiteSchema = z.enum(['waist', 'hips', 'chest', 'neck', 'upperArm', 'thigh', 'calf']);
+
+export const BodyMeasurementEntrySchema = z.object({
+  id: z.string(),
+  date: z.string(),
+  sites: z.partialRecord(MeasurementSiteSchema, z.number().positive().max(400)),
+  note: z.string().optional(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+
 export const PinnedFoodSchema = z.object({
   id: z.string(),
   kind: z.enum(['food', 'recipe']),
@@ -199,6 +211,7 @@ export const SyncTableNameSchema = z.enum([
   'userGoals',
   'weightLogs',
   'pinnedFoods',
+  'bodyMeasurements',
 ]);
 
 export const SyncTombstoneSchema = z.object({
@@ -215,6 +228,7 @@ export const CentralTablesSyncSchema = z.object({
   userGoals: z.array(UserGoalsSchema).default([]),
   weightLogs: z.array(WeightLogEntrySchema).default([]),
   pinnedFoods: z.array(PinnedFoodSchema).default([]),
+  bodyMeasurements: z.array(BodyMeasurementEntrySchema).default([]),
   tombstones: z.array(SyncTombstoneSchema).default([]),
 });
 
@@ -239,6 +253,7 @@ export const OpenCaloryBackupV2Schema = z.object({
     userGoals: z.array(UserGoalsSchema).default([]),
     weightLogs: z.array(WeightLogEntrySchema).default([]),
     pinnedFoods: z.array(PinnedFoodSchema).default([]),
+    bodyMeasurements: z.array(BodyMeasurementEntrySchema).default([]),
   }),
 });
 
@@ -268,7 +283,7 @@ export interface ImportBackupResult {
  * weightLogs, pinnedFoods) into a formatted JSON string following the version 2 backup schema.
  */
 export async function exportBackupJson(): Promise<string> {
-  const [foodLogs, foodsCache, customRecipes, userGoals, weightLogs, pinnedFoods] =
+  const [foodLogs, foodsCache, customRecipes, userGoals, weightLogs, pinnedFoods, bodyMeasurements] =
     await Promise.all([
       db.foodLogs.toArray(),
       db.foodsCache.toArray(),
@@ -276,6 +291,7 @@ export async function exportBackupJson(): Promise<string> {
       db.userGoals.toArray(),
       db.weightLogs.toArray(),
       db.pinnedFoods.toArray(),
+      db.bodyMeasurements.toArray(),
     ]);
 
   const backupData: OpenCaloryBackupV2 = {
@@ -288,6 +304,7 @@ export async function exportBackupJson(): Promise<string> {
       userGoals,
       weightLogs,
       pinnedFoods,
+      bodyMeasurements,
     },
   };
 
@@ -324,8 +341,9 @@ export async function importBackupJson(
   const { foodLogs, foodsCache, customRecipes, userGoals } = validated.tables;
   const weightLogs = validated.version === 2 ? validated.tables.weightLogs : [];
   const pinnedFoods = validated.version === 2 ? validated.tables.pinnedFoods : [];
+  const bodyMeasurements = validated.version === 2 ? validated.tables.bodyMeasurements : [];
 
-  const importedCounts = {
+  const importedCounts: ImportBackupResult['importedCounts'] = {
     foodLogs: 0,
     foodsCache: 0,
     customRecipes: 0,
@@ -344,6 +362,7 @@ export async function importBackupJson(
       db.userGoals,
       db.weightLogs,
       db.pinnedFoods,
+      db.bodyMeasurements,
       db.tombstones,
     ],
     async () => {
@@ -355,6 +374,7 @@ export async function importBackupJson(
           db.userGoals.clear(),
           db.weightLogs.clear(),
           db.pinnedFoods.clear(),
+          db.bodyMeasurements.clear(),
           db.tombstones.clear(),
         ]);
 
@@ -375,6 +395,10 @@ export async function importBackupJson(
         }
         if (pinnedFoods.length > 0) {
           await db.pinnedFoods.bulkPut(pinnedFoods as PinnedFood[]);
+        }
+        if (bodyMeasurements.length > 0) {
+          await db.bodyMeasurements.bulkPut(bodyMeasurements as BodyMeasurementEntry[]);
+          importedCounts.bodyMeasurements = bodyMeasurements.length;
         }
 
         importedCounts.foodLogs = foodLogs.length;
@@ -422,6 +446,16 @@ export async function importBackupJson(
           }
         }
         importedCounts.weightLogs = weightsUpdated;
+
+        let measurementsUpdated = 0;
+        for (const incoming of bodyMeasurements) {
+          const existing = await db.bodyMeasurements.get(incoming.id);
+          if (!existing || incoming.updatedAt > existing.updatedAt) {
+            await db.bodyMeasurements.put(incoming as BodyMeasurementEntry);
+            measurementsUpdated++;
+          }
+        }
+        if (measurementsUpdated > 0) importedCounts.bodyMeasurements = measurementsUpdated;
       }
     }
   );

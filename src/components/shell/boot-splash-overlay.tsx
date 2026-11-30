@@ -1,5 +1,6 @@
 "use client";
 
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { APP_NAME } from "@/lib/app-config";
 import React from "react";
 import { Check, Lock, ShieldCheck, Users } from "lucide-react";
@@ -210,6 +211,9 @@ export function BootSplashOverlay({
                   <span className="truncate">{profile.name}</span>
                 </button>
               ))}
+            </div>
+            <div className="flex justify-center pt-1">
+              <LanguageSwitcher compact />
             </div>
           </div>
         )}

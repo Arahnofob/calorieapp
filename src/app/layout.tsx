@@ -1,3 +1,4 @@
+import { AutoTranslate } from "@/components/i18n/auto-translate";
 import { APP_NAME } from "@/lib/app-config";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -78,6 +79,7 @@ export default function RootLayout({
             <RouteDirectionProvider>
               <PwaRegister />
               <VisualViewportSync />
+              <AutoTranslate />
               <AppBootGate>{children}</AppBootGate>
             </RouteDirectionProvider>
           </MotionRoot>

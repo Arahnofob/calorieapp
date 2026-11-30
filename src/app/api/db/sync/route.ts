@@ -19,6 +19,7 @@ const VALID_TABLES = new Set<CentralTableName>([
   'userGoals',
   'weightLogs',
   'pinnedFoods',
+  'bodyMeasurements',
 ]);
 const VALID_OPS = new Set(['put', 'delete', 'clear']);
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { getLang, tr, uiLocale } from '@/lib/i18n';
 import React, { useRef } from 'react';
 import { AppShell } from '@/components/shell/app-shell';
 import { SettingsHeaderLink } from '@/components/shell/settings-header-link';
@@ -34,11 +35,12 @@ function formatDisplayDate(iso: string): { label: string; isToday: boolean } {
 
   const [y, m, day] = parts;
   const dateObj = new Date(y, m - 1, day);
-  const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
-  const monthName = dateObj.toLocaleDateString('en-US', { month: 'short' });
+  const dayName = dateObj.toLocaleDateString(uiLocale(), { weekday: 'short' });
+  const monthName = dateObj.toLocaleDateString(uiLocale(), { month: 'short' });
+  const monthDay = getLang() === 'uk' ? `${day} ${monthName}` : `${monthName} ${day}`;
 
   return {
-    label: isToday ? `Today, ${monthName} ${day}` : `${dayName}, ${monthName} ${day}`,
+    label: isToday ? `${tr('Today')}, ${monthDay}` : `${dayName}, ${monthDay}`,
     isToday,
   };
 }

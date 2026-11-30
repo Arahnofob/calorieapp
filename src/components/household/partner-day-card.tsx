@@ -1,5 +1,6 @@
 "use client";
 
+import { getLang, tr, uiLocale } from '@/lib/i18n';
 import React, { useEffect, useState } from "react";
 import { ChevronDown, HeartHandshake } from "lucide-react";
 import { aggregateDailySummary } from "@/lib/nutrition/daily-summary";
@@ -98,10 +99,10 @@ export function PartnerDayCard({ date }: { date: string }) {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-foreground truncate">
-                  {profile.name}&apos;s day
+                  {getLang() === "uk" ? `День: ${profile.name}` : `${profile.name}'s day`}
                 </span>
                 <span className="block text-[11px] text-muted-foreground tabular-nums">
-                  {consumed.toLocaleString("en-US")} / {target.toLocaleString("en-US")} kcal ·{" "}
+                  {consumed.toLocaleString(uiLocale())} / {target.toLocaleString(uiLocale())} kcal ·{" "}
                   <span className="text-[var(--macro-protein)]">{Math.round(summary.protein.consumed)}P</span>{" "}
                   <span className="text-[var(--macro-carbs)]">{Math.round(summary.carbs.consumed)}C</span>{" "}
                   <span className="text-[var(--macro-fat)]">{Math.round(summary.fat.consumed)}F</span>
@@ -115,7 +116,7 @@ export function PartnerDayCard({ date }: { date: string }) {
             {isOpen && (
               <ul className="border-t border-border/40 bg-surface-sub/35 px-4 py-2.5 space-y-1.5 text-xs">
                 {entries.length === 0 && (
-                  <li className="text-muted-foreground">Nothing logged yet.</li>
+                  <li className="text-muted-foreground">{tr("Nothing logged yet.")}</li>
                 )}
                 {entries.map((entry) => (
                   <li key={entry.id} className="flex items-center justify-between gap-3">

@@ -19,6 +19,12 @@ see where your weight trend is heading.
   kcal).
 - Five colour palettes (Citrus, Fresh, Berry, Lagoon, Graphite), each in light
   and dark: Settings → Data & Theme.
+- **Monthly body measurements** (waist, hips, chest, neck, upper arm, thigh,
+  calf, in cm), with a reminder card once a month and progress in Trends.
+- **English and Ukrainian**, switchable per phone (Settings → Data & Theme, or
+  on the "Who is using this phone?" screen). Claude names foods in the chosen
+  language.
+- **Built-in quick guide** at `/guide`, linked from the dashboard and Settings.
 
 **Setting it up?** Follow [SETUP.md](SETUP.md) (about 30 minutes, free hosting).
 
@@ -47,7 +53,10 @@ Copy `.env.example` to `.env.local` for local settings. Without
 `TURSO_DATABASE_URL`, local runs use a SQLite file (`opencalory.db`).
 
 Household code lives in `src/lib/household/` and `src/components/household/`;
-the Claude integration is `src/lib/ai/claude.ts`.
+the Claude integration is `src/lib/ai/claude.ts`. Translations are in
+`src/lib/i18n/uk.ts` (English text → Ukrainian); add a line there when a new
+English label should be translated. Measurements are in `src/lib/measurements/`
+and the guide text in `src/lib/guide/content.ts`.
 
 ## Credits
 

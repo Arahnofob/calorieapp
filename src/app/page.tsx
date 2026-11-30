@@ -1,5 +1,8 @@
 'use client';
 
+import { GuidePromptCard } from '@/components/guide/guide-prompt-card';
+import { MeasurementsDueCard } from '@/components/measurements/measurements-due-card';
+import { getLang, uiLocale } from '@/lib/i18n';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
@@ -76,8 +79,9 @@ function formatUpperHeaderDate(iso: string): { kicker: string; isToday: boolean 
   const [y, m, d] = iso.split('-').map(Number);
   const dateObj = new Date(y, m - 1, d);
   const formatted = dateObj
-    .toLocaleDateString('en-US', {
-      weekday: 'long',
+    .toLocaleDateString(uiLocale(), {
+      // Ukrainian day names are long ("понеділок"), so use the short form there.
+      weekday: getLang() === 'uk' ? 'short' : 'long',
       month: 'long',
       day: 'numeric',
     })
@@ -264,7 +268,7 @@ export default function HomePage() {
       const dayGoals = resolveGoalsForDate(activeGoals, iso);
       const [y, m, d] = iso.split('-').map(Number);
       const dayLetter = new Date(y, m - 1, d)
-        .toLocaleDateString('en-US', { weekday: 'narrow' })
+        .toLocaleDateString(uiLocale(), { weekday: 'narrow' })
         .toUpperCase();
 
       let cal = 0;
@@ -492,6 +496,14 @@ export default function HomePage() {
         </header>
         </StaggerItem>
 
+        <StaggerItem className="empty:hidden">
+          <GuidePromptCard />
+        </StaggerItem>
+
+        <StaggerItem className="empty:hidden">
+          <MeasurementsDueCard />
+        </StaggerItem>
+
         {/* First-Run Target Calibration Banner (dismissible, non-blocking) */}
         <AnimatePresence>
         {showFirstRunTargetsCard && (
@@ -599,7 +611,7 @@ export default function HomePage() {
                     </span>
                     <span className="block text-[11px] text-muted-foreground truncate tabular-nums">
                       {summary.calories.remaining > 0
-                        ? `${Math.round(summary.calories.remaining).toLocaleString('en-US')} kcal left`
+                        ? `${Math.round(summary.calories.remaining).toLocaleString(uiLocale())} kcal left`
                         : 'Fill remaining macros'}
                     </span>
                   </span>
@@ -611,7 +623,7 @@ export default function HomePage() {
                     onClick={() => triggerHaptic(8)}
                     title={
                       rolling7d.rolling7dSummary.loggedDays > 0
-                        ? `7D avg ${Math.round(rolling7d.avgCalories).toLocaleString('en-US')} kcal — Open Trends`
+                        ? `7D avg ${Math.round(rolling7d.avgCalories).toLocaleString(uiLocale())} kcal — Open Trends`
                         : 'Open Trends'
                     }
                     className="touch-target tactile-press flex items-center gap-2 sm:gap-3 min-w-0 flex-1"

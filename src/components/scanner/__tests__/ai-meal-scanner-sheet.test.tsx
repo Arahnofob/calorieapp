@@ -319,6 +319,7 @@ describe('Task 10: AI Meal Scanner Sheet & HITL Review', () => {
         body: JSON.stringify({
           imageDataUrl: 'data:image/jpeg;base64,compressed-jpeg-data',
           contextPrompt: 'Cooked with 1 tbsp butter and garlic',
+          language: 'en',
         }),
       })
     );

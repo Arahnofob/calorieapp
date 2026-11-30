@@ -1,5 +1,6 @@
 'use client';
 
+import { uiLocale } from '@/lib/i18n';
 import { useCallback, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 
@@ -23,7 +24,7 @@ export function toUnit(kg: number, unit: 'kg' | 'lb'): number {
 }
 
 export function formatInt(n: number): string {
-  return Math.round(n).toLocaleString('en-US');
+  return Math.round(n).toLocaleString(uiLocale());
 }
 
 export function niceRange(values: number[], padFrac = 0.1): [number, number] {

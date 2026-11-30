@@ -1,5 +1,6 @@
 "use client";
 
+import { getLang } from '@/lib/i18n';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Camera,
@@ -339,13 +340,14 @@ export function AiMealScannerSheet({
       const maxRetries = speculative ? 0 : MAX_SCAN_RETRY_ATTEMPTS;
 
       const promise = (async (): Promise<AiDraftItem[]> => {
-        const requestBody: { imageDataUrl?: string; contextPrompt?: string } = {};
+        const requestBody: { imageDataUrl?: string; contextPrompt?: string; language?: string } = {};
         if (trimmedImg) {
           requestBody.imageDataUrl = trimmedImg;
         }
         if (trimmedPrompt || trimmedImg) {
           requestBody.contextPrompt = trimmedPrompt;
         }
+        requestBody.language = getLang();
 
         let attempt = 0;
         while (true) {
@@ -768,6 +770,7 @@ export function AiMealScannerSheet({
           items: aiDraft.items,
           instruction,
           contextPrompt: aiDraft.contextPrompt,
+          language: getLang(),
         }),
       });
 

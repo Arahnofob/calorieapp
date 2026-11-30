@@ -1,5 +1,6 @@
 'use client';
 
+import { uiLocale } from '@/lib/i18n';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -163,7 +164,7 @@ export function DatePickerPopover({
   };
 
   const monthHeading = new Date(viewMonth.year, viewMonth.month, 1).toLocaleDateString(
-    'en-US',
+    uiLocale(),
     { month: 'long', year: 'numeric' }
   );
 
@@ -292,7 +293,7 @@ export function DatePickerPopover({
                 const isToday = iso === todayIso;
                 const hasLogs = loggedDates.has(iso);
                 const fullDate = new Date(viewMonth.year, viewMonth.month, day).toLocaleDateString(
-                  'en-US',
+                  uiLocale(),
                   {
                     weekday: 'long',
                     month: 'long',

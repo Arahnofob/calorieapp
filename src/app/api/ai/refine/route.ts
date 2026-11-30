@@ -1,3 +1,4 @@
+import { aiLanguageInstruction } from '@/lib/ai/language';
 import { NextResponse } from 'next/server';
 import { getServerAiConfig, callVisionChatCompletion, AiServiceError } from '@/lib/ai/openai-compat';
 import { parseAiJsonResponse, AiMealScanResponseSchema } from '@/lib/ai/schemas';
@@ -28,10 +29,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const { items, instruction, contextPrompt } = body as {
+  const { items, instruction, contextPrompt, language } = body as {
     items?: unknown[];
     instruction?: string;
     contextPrompt?: string;
+    language?: string;
   };
 
   if (!Array.isArray(items) || items.length === 0) {
@@ -87,6 +89,7 @@ export async function POST(request: Request) {
     contextPrompt ? `Prep context: "${contextPrompt.trim()}"` : '',
     'Apply requested gram edits, additions, removals, or density updates across non-overlapping items (grams > 0).',
     'Every item MUST include per100g (calories, protein, carbs, fat, fiber) and microsPer100g (estimated per 100g for applicable keys: sodiumMg, potassiumMg, calciumMg, ironMg, magnesiumMg, zincMg, vitaminAMcg, vitaminCMg, vitaminDMcg, vitaminB6Mg, vitaminB12Mcg, folateMcg, sugarG, addedSugarG, saturatedFatG, cholesterolMg, caffeineMg, alcoholG). Always estimate non-zero vitamins, minerals, and extended nutrients in microsPer100g for new or modified items; omit keys equal to 0.',
+    aiLanguageInstruction(language),
     'Return ONLY compact JSON matching this schema:',
     '{"items":[{"name":"Chicken Breast, Grilled","grams":150,"per100g":{"calories":165,"protein":31,"carbs":0,"fat":3.6,"fiber":0},"microsPer100g":{"sodiumMg":74,"potassiumMg":256,"ironMg":1,"vitaminB6Mg":0.6,"saturatedFatG":1,"cholesterolMg":85}}]}',
   ]

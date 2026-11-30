@@ -1,5 +1,6 @@
 "use client";
 
+import { MeasurementsDrawer } from "@/components/measurements/measurements-drawer";
 import React, { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
@@ -170,6 +171,7 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
   const editingEntry = useLoggerStore((s) => s.editingEntry);
   const setEditingEntry = useLoggerStore((s) => s.setEditingEntry);
   const editingWeight = useLoggerStore((s) => s.editingWeight);
+  const editingMeasurement = useLoggerStore((s) => s.editingMeasurement);
   const syncAuthLocked = useLoggerStore((s) => s.syncAuthLocked);
 
   // Restore & debounced persist per-route scroll position (never writes synchronously inside scroll handler)
@@ -384,6 +386,10 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
             date={activeDate}
             onClose={closeSheet}
           />
+        )}
+
+        {activeSheet === "measurements" && (
+          <MeasurementsDrawer open initialEntry={editingMeasurement} onClose={closeSheet} />
         )}
 
         {activeSheet === "weight" && (

@@ -1,5 +1,6 @@
 'use client';
 
+import { MeasurementsSection } from '@/components/measurements/measurements-section';
 import React, { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Activity, BarChart3, Plus, Scale } from 'lucide-react';
@@ -576,6 +577,10 @@ export default function TrendsPage() {
               todayLogs={todayLogs}
               weeklyLogs={weeklyLogs}
             />
+          </ScrollReveal>
+
+          <ScrollReveal className="md:col-span-12">
+            <MeasurementsSection />
           </ScrollReveal>
 
           <ScrollReveal className="md:col-span-12">

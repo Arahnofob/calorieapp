@@ -1,5 +1,6 @@
 "use client";
 
+import { uiLocale } from '@/lib/i18n';
 import React, { useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
@@ -216,7 +217,7 @@ export function ScrollReveal({
  */
 export function AnimatedNumber({
   value,
-  format = (n: number) => Math.round(n).toLocaleString("en-US"),
+  format = (n: number) => Math.round(n).toLocaleString(uiLocale()),
   className = "",
 }: {
   value: number;

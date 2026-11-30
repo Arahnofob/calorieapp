@@ -133,6 +133,18 @@ export interface WeightLogEntry {
   updatedAt: number;
 }
 
+export type MeasurementSite = 'waist' | 'hips' | 'chest' | 'neck' | 'upperArm' | 'thigh' | 'calf';
+
+/** One monthly set of body measurements, in centimetres. Missing sites were not measured. */
+export interface BodyMeasurementEntry {
+  id: string;
+  date: string;
+  sites: Partial<Record<MeasurementSite, number>>;
+  note?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface PinnedFood {
   id: string;
   kind: 'food' | 'recipe';
@@ -146,7 +158,8 @@ export type SyncTableName =
   | 'customRecipes'
   | 'userGoals'
   | 'weightLogs'
-  | 'pinnedFoods';
+  | 'pinnedFoods'
+  | 'bodyMeasurements';
 
 export interface SyncTombstone {
   id: string;

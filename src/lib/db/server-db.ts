@@ -1,5 +1,6 @@
 import { createClient, type Client, type InStatement } from '@libsql/client';
 import {
+  BodyMeasurementEntrySchema,
   CentralTablesSyncSchema,
   CustomRecipeSchema,
   FoodItemSchema,
@@ -10,6 +11,7 @@ import {
   WeightLogEntrySchema,
 } from './backup';
 import type {
+  BodyMeasurementEntry,
   CustomRecipe,
   FoodItem,
   FoodLogEntry,
@@ -52,6 +54,7 @@ export interface CentralTablesPayload {
   userGoals: UserGoals[];
   weightLogs: WeightLogEntry[];
   pinnedFoods: PinnedFood[];
+  bodyMeasurements: BodyMeasurementEntry[];
   tombstones: SyncTombstone[];
 }
 
@@ -62,6 +65,7 @@ export interface CentralTableCounts {
   userGoals: number;
   weightLogs: number;
   pinnedFoods: number;
+  bodyMeasurements?: number;
   tombstones?: number;
 }
 
@@ -87,6 +91,7 @@ const SQL_TABLE_MAP: Record<CentralTableName, string> = {
   userGoals: 'user_goals',
   weightLogs: 'weight_logs',
   pinnedFoods: 'pinned_foods',
+  bodyMeasurements: 'body_measurements',
 };
 
 const DATA_TABLE_NAMES: CentralTableName[] = [
@@ -96,6 +101,7 @@ const DATA_TABLE_NAMES: CentralTableName[] = [
   'userGoals',
   'weightLogs',
   'pinnedFoods',
+  'bodyMeasurements',
 ];
 
 let cachedClient: Client | null = null;
@@ -265,6 +271,17 @@ export async function ensureServerSchema(): Promise<void> {
           PRIMARY KEY (scope, id)
         );
 
+        CREATE TABLE IF NOT EXISTS body_measurements (
+          scope TEXT NOT NULL DEFAULT '',
+          id TEXT NOT NULL,
+          date TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          data TEXT NOT NULL,
+          PRIMARY KEY (scope, id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_body_measurements_scope_date ON body_measurements(scope, date DESC);
+
         CREATE TABLE IF NOT EXISTS tombstones (
           scope TEXT NOT NULL DEFAULT '',
           id TEXT NOT NULL,
@@ -384,6 +401,17 @@ function buildPreparedPut(
         },
       };
     }
+    case 'bodyMeasurements': {
+      const item = BodyMeasurementEntrySchema.parse(rawItem);
+      return {
+        id: item.id,
+        stmt: {
+          sql: `INSERT OR REPLACE INTO body_measurements (scope, id, date, created_at, updated_at, data)
+                VALUES (?, ?, ?, ?, ?, ?)`,
+          args: [scope, item.id, item.date, item.createdAt, item.updatedAt, JSON.stringify(item)],
+        },
+      };
+    }
     case 'pinnedFoods': {
       const item = PinnedFoodSchema.parse(rawItem);
       return {
@@ -445,6 +473,7 @@ export async function getAllCentralTables(
     userGoalsRes,
     weightLogsRes,
     pinnedFoodsRes,
+    bodyMeasurementsRes,
     tombstonesRes,
   ] = await Promise.all([
     client.execute({
@@ -470,6 +499,10 @@ export async function getAllCentralTables(
     client.execute({
       sql: 'SELECT data FROM pinned_foods WHERE scope = ? ORDER BY pinned_at DESC',
       args: [scopeArg('pinnedFoods', profileId)],
+    }),
+    client.execute({
+      sql: 'SELECT data FROM body_measurements WHERE scope = ? ORDER BY date DESC, created_at DESC',
+      args: [scopeArg('bodyMeasurements', profileId)],
     }),
     client.execute({
       sql: `SELECT id, table_name, record_id, deleted_at FROM tombstones
@@ -503,6 +536,10 @@ export async function getAllCentralTables(
     pinnedFoodsRes.rows as Array<Record<string, unknown>>,
     PinnedFoodSchema
   ) as PinnedFood[];
+  const bodyMeasurements = parseJsonRows(
+    bodyMeasurementsRes.rows as Array<Record<string, unknown>>,
+    BodyMeasurementEntrySchema
+  ) as BodyMeasurementEntry[];
 
   const tombstones: SyncTombstone[] = [];
   for (const row of tombstonesRes.rows as Array<Record<string, unknown>>) {
@@ -530,6 +567,7 @@ export async function getAllCentralTables(
       userGoals,
       weightLogs,
       pinnedFoods,
+      bodyMeasurements,
       tombstones,
     },
     counts: {
@@ -539,6 +577,7 @@ export async function getAllCentralTables(
       userGoals: userGoals.length,
       weightLogs: weightLogs.length,
       pinnedFoods: pinnedFoods.length,
+      bodyMeasurements: bodyMeasurements.length,
       tombstones: tombstones.length,
     },
   };
@@ -784,12 +823,13 @@ export async function syncCentralTables(
     }
 
     const survivingUpdatedAt: Record<
-      'userGoals' | 'weightLogs' | 'foodsCache',
+      'userGoals' | 'weightLogs' | 'foodsCache' | 'bodyMeasurements',
       Map<string, number>
     > = {
       userGoals: new Map(),
       weightLogs: new Map(),
       foodsCache: new Map(),
+      bodyMeasurements: new Map(),
     };
 
     for (const tableName of DATA_TABLE_NAMES) {
@@ -814,7 +854,8 @@ export async function syncCentralTables(
         if (
           tableName === 'userGoals' ||
           tableName === 'weightLogs' ||
-          tableName === 'foodsCache'
+          tableName === 'foodsCache' ||
+          tableName === 'bodyMeasurements'
         ) {
           survivingUpdatedAt[tableName].set(
             existingRow.id,
@@ -844,7 +885,11 @@ export async function syncCentralTables(
             continue;
           }
           survivingUpdatedAt.userGoals.set(incomingRow.id, incomingTs);
-        } else if (tableName === 'weightLogs' || tableName === 'foodsCache') {
+        } else if (
+          tableName === 'weightLogs' ||
+          tableName === 'foodsCache' ||
+          tableName === 'bodyMeasurements'
+        ) {
           const existingTs = survivingUpdatedAt[tableName].get(incomingRow.id);
           const incomingTs = (incomingRow as { updatedAt: number }).updatedAt;
           if (existingTs !== undefined && incomingTs < existingTs) {

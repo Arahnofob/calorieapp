@@ -7,6 +7,7 @@ import type {
   WeightLogEntry,
   PinnedFood,
   SyncTombstone,
+  BodyMeasurementEntry,
 } from '@/types/nutrition';
 import { createCentralSyncMiddleware } from './cloud-sync';
 import { getActiveProfileId } from '@/lib/household/active-profile';
@@ -28,6 +29,7 @@ export class OpenCaloryDB extends Dexie {
   weightLogs!: Table<WeightLogEntry, string>;
   pinnedFoods!: Table<PinnedFood, string>;
   tombstones!: Table<SyncTombstone, string>;
+  bodyMeasurements!: Table<BodyMeasurementEntry, string>;
 
   constructor(name: string = localDbNameForProfile(getActiveProfileId())) {
     super(name);
@@ -41,6 +43,9 @@ export class OpenCaloryDB extends Dexie {
       weightLogs: 'id, date, createdAt, updatedAt',
       pinnedFoods: 'id, kind, pinnedAt',
       tombstones: 'id, tableName, deletedAt',
+    });
+    this.version(3).stores({
+      bodyMeasurements: 'id, date, createdAt, updatedAt',
     });
     this.use(createCentralSyncMiddleware(() => this));
   }

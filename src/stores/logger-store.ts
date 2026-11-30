@@ -1,3 +1,4 @@
+import { getLang, tr, uiLocale } from '@/lib/i18n';
 import { create } from 'zustand';
 import type {
   CustomRecipeIngredient,
@@ -5,6 +6,7 @@ import type {
   MacroNutrients,
   Micronutrients,
   WeightLogEntry,
+  BodyMeasurementEntry,
 } from '@/types/nutrition';
 import type { TransitionDirection } from '@/lib/motion';
 
@@ -14,6 +16,7 @@ export type LogSheetType =
   | 'search'
   | 'quick-add'
   | 'weight'
+  | 'measurements'
   | 'meal-ideas';
 
 export interface UndoToastItem {
@@ -47,6 +50,7 @@ export interface LoggerState {
   aiDraft: AiDraft | null;
   editingEntry: FoodLogEntry | null;
   editingWeight: WeightLogEntry | null;
+  editingMeasurement: BodyMeasurementEntry | null;
   recipeSeedIngredients: CustomRecipeIngredient[] | null;
   undoToast: UndoToastItem | null;
   isCommandPaletteOpen: boolean;
@@ -60,6 +64,8 @@ export interface LoggerState {
   resetDraft: () => void;
   setEditingEntry: (entry: FoodLogEntry | null) => void;
   setEditingWeight: (entry: WeightLogEntry | null) => void;
+  /** Opens the measurements sheet, optionally editing an existing entry. */
+  openMeasurements: (entry?: BodyMeasurementEntry | null) => void;
   setRecipeSeedIngredients: (ingredients: CustomRecipeIngredient[] | null) => void;
   openRecipeBuilderWithIngredients: (ingredients: CustomRecipeIngredient[]) => void;
   showUndoToast: (item: Omit<UndoToastItem, 'id'>) => void;
@@ -81,19 +87,21 @@ export function formatHumanDate(iso: string): string {
   if (parts.length !== 3 || parts.some(isNaN)) return iso;
   const [y, m, day] = parts;
   const dateObj = new Date(y, m - 1, day);
-  const monthName = dateObj.toLocaleDateString('en-US', { month: 'short' });
+  const monthName = dateObj.toLocaleDateString(uiLocale(), { month: 'short' });
+  // Ukrainian puts the day first ("30 лист."), English the month ("Nov 30").
+  const monthDay = getLang() === 'uk' ? `${day} ${monthName}` : `${monthName} ${day}`;
   const todayIso = getTodayIsoDate();
   if (iso === todayIso) {
-    return `Today, ${monthName} ${day}`;
+    return `${tr('Today')}, ${monthDay}`;
   }
   const yest = new Date();
   yest.setDate(yest.getDate() - 1);
   const yestIso = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, '0')}-${String(yest.getDate()).padStart(2, '0')}`;
   if (iso === yestIso) {
-    return `Yesterday, ${monthName} ${day}`;
+    return `${tr('Yesterday')}, ${monthDay}`;
   }
-  const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
-  return `${dayName}, ${monthName} ${day}`;
+  const dayName = dateObj.toLocaleDateString(uiLocale(), { weekday: 'short' });
+  return `${dayName}, ${monthDay}`;
 }
 
 export const useLoggerStore = create<LoggerState>((set) => ({
@@ -105,6 +113,7 @@ export const useLoggerStore = create<LoggerState>((set) => ({
   aiDraft: null,
   editingEntry: null,
   editingWeight: null,
+  editingMeasurement: null,
   recipeSeedIngredients: null,
   undoToast: null,
   isCommandPaletteOpen: false,
@@ -120,6 +129,7 @@ export const useLoggerStore = create<LoggerState>((set) => ({
       searchInitialQuery: '',
       activeMealSlot: 'log',
       editingWeight: null,
+      editingMeasurement: null,
     }),
   setSearchInitialQuery: (query) => set({ searchInitialQuery: query }),
   setActiveDate: (date) =>
@@ -137,6 +147,7 @@ export const useLoggerStore = create<LoggerState>((set) => ({
   resetDraft: () => set({ aiDraft: null }),
   setEditingEntry: (entry) => set({ editingEntry: entry }),
   setEditingWeight: (entry) => set({ editingWeight: entry }),
+  openMeasurements: (entry = null) => set({ activeSheet: 'measurements', editingMeasurement: entry }),
   setRecipeSeedIngredients: (ingredients) =>
     set({ recipeSeedIngredients: ingredients }),
   openRecipeBuilderWithIngredients: (ingredients) =>

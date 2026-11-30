@@ -12,6 +12,7 @@ import type {
   FoodLogEntry,
   PinnedFood,
   SyncTombstone,
+  BodyMeasurementEntry,
   UserGoals,
   WeightLogEntry,
 } from '@/types/nutrition';
@@ -38,6 +39,7 @@ const SYNC_TABLES = new Set<CentralTableName>([
   'userGoals',
   'weightLogs',
   'pinnedFoods',
+  'bodyMeasurements',
 ]);
 
 const MIGRATED_KEY_BASE = 'opencalory_central_migrated_v1';
@@ -86,6 +88,7 @@ interface SyncApiResponse {
     userGoals?: UserGoals[];
     weightLogs?: WeightLogEntry[];
     pinnedFoods?: PinnedFood[];
+    bodyMeasurements?: BodyMeasurementEntry[];
     tombstones?: SyncTombstone[];
   };
   counts?: CentralTableCounts;
@@ -361,6 +364,7 @@ async function runSyncWithCentralDb(
       userGoals,
       weightLogs,
       pinnedFoods,
+      bodyMeasurements,
       tombstones,
     ] = await Promise.all([
       dbInstance.foodLogs.toArray(),
@@ -369,6 +373,7 @@ async function runSyncWithCentralDb(
       dbInstance.userGoals.toArray(),
       dbInstance.weightLogs.toArray(),
       dbInstance.pinnedFoods.toArray(),
+      dbInstance.bodyMeasurements.toArray(),
       dbInstance.tombstones.toArray(),
     ]);
 
@@ -385,6 +390,7 @@ async function runSyncWithCentralDb(
           userGoals,
           weightLogs,
           pinnedFoods,
+          bodyMeasurements,
           tombstones,
         },
       }),
@@ -444,6 +450,7 @@ async function runSyncWithCentralDb(
   const userGoals = incoming.userGoals ?? [];
   const weightLogs = incoming.weightLogs ?? [];
   const pinnedFoods = incoming.pinnedFoods ?? [];
+  const bodyMeasurements = incoming.bodyMeasurements ?? [];
   const tombstones = incoming.tombstones ?? [];
 
   isHydratingFromServer = true;
@@ -457,6 +464,7 @@ async function runSyncWithCentralDb(
         dbInstance.userGoals,
         dbInstance.weightLogs,
         dbInstance.pinnedFoods,
+        dbInstance.bodyMeasurements,
         dbInstance.tombstones,
       ],
       async () => {
@@ -467,6 +475,7 @@ async function runSyncWithCentralDb(
           dbInstance.userGoals.clear(),
           dbInstance.weightLogs.clear(),
           dbInstance.pinnedFoods.clear(),
+          dbInstance.bodyMeasurements.clear(),
           dbInstance.tombstones.clear(),
         ]);
 
@@ -487,6 +496,9 @@ async function runSyncWithCentralDb(
         }
         if (pinnedFoods.length > 0) {
           await dbInstance.pinnedFoods.bulkPut(pinnedFoods);
+        }
+        if (bodyMeasurements.length > 0) {
+          await dbInstance.bodyMeasurements.bulkPut(bodyMeasurements);
         }
         if (tombstones.length > 0) {
           await dbInstance.tombstones.bulkPut(tombstones);
@@ -509,6 +521,7 @@ async function runSyncWithCentralDb(
       userGoals: userGoals.length,
       weightLogs: weightLogs.length,
       pinnedFoods: pinnedFoods.length,
+      bodyMeasurements: bodyMeasurements.length,
       tombstones: tombstones.length,
     },
     syncedAt: Date.now(),

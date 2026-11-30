@@ -8,6 +8,7 @@ import {
   Search,
   Zap,
   Scale,
+  Ruler,
   ChevronRight,
   X,
 } from "lucide-react";
@@ -25,7 +26,8 @@ export type QuickActionType =
   | "barcode"
   | "search"
   | "quick-add"
-  | "weight";
+  | "weight"
+  | "measurements";
 
 export interface QuickActionDockProps {
   open?: boolean;
@@ -224,6 +226,45 @@ export function QuickActionDock({
               </span>
               <span className="block text-[11px] text-muted-foreground leading-snug">
                 Record body weight &amp; trend
+              </span>
+            </div>
+          </div>
+          <ChevronRight
+            className="w-4 h-4 text-muted-foreground group-hover:text-foreground shrink-0 transition-transform duration-200 group-hover:translate-x-1"
+            aria-hidden="true"
+          />
+        </motion.button>
+        <motion.button
+          ref={(el) => {
+            buttonRefs.current[ACTION_ITEMS.length + 1] = el;
+          }}
+          type="button"
+          onClick={() => {
+            triggerHaptic(8);
+            onAction("measurements");
+            onClose?.();
+          }}
+          aria-label="Log measurements"
+          initial={isTest ? false : { opacity: 0, y: 18, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          whileHover={{ scale: 1.02, y: -2 }}
+          whileTap={{ scale: 0.96 }}
+          transition={{
+            ...SPRING_SNAPPY,
+            delay: isTest ? 0 : 0.1 + ACTION_ITEMS.length * 0.055,
+          }}
+          className="touch-target w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-surface-sub hover:bg-accent border border-border hover:border-border-focus text-left group transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-full flex items-center justify-center text-foreground liquid-pill-glass shrink-0 transition-transform duration-200 group-hover:scale-105">
+              <Ruler className="w-4.5 h-4.5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-xs font-semibold text-foreground tracking-tight">
+                Log measurements
+              </span>
+              <span className="block text-[11px] text-muted-foreground leading-snug">
+                Monthly waist, hips &amp; more in cm
               </span>
             </div>
           </div>

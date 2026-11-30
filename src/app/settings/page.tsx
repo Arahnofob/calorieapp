@@ -1,5 +1,7 @@
 "use client";
 
+import { GuideLinkCard } from "@/components/guide/guide-prompt-card";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import React, { useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/shell/app-shell";
@@ -90,6 +92,7 @@ export default function SettingsPage() {
               activeTab === "targets" ? "block" : "hidden lg:block"
             }`}
           >
+            <GuideLinkCard />
             <HouseholdCard />
             <GoalsCalculatorForm />
 
@@ -151,6 +154,13 @@ export default function SettingsPage() {
                 <ThemeSwitcher />
               </div>
               <PalettePicker />
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-foreground">Language</h3>
+                  <p className="text-xs text-muted-foreground">App language on this phone</p>
+                </div>
+                <LanguageSwitcher />
+              </div>
             </section>
 
             {/* Central Database Sync */}

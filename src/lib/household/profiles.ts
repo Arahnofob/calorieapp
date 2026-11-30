@@ -28,6 +28,7 @@ export const PERSONAL_TABLES: ReadonlySet<SyncTableName> = new Set<SyncTableName
   'userGoals',
   'weightLogs',
   'pinnedFoods',
+  'bodyMeasurements',
 ]);
 
 export const SHARED_TABLES: ReadonlySet<SyncTableName> = new Set<SyncTableName>([

@@ -1,5 +1,6 @@
 "use client";
 
+import { getLang } from '@/lib/i18n';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -156,6 +157,7 @@ export function AiMealIdeasDrawer({ open, date, onClose }: AiMealIdeasDrawerProp
         body: JSON.stringify({
           remaining: remainingPayload,
           preferencePrompt: preferencePrompt.trim() || undefined,
+          language: getLang(),
         }),
       });
 

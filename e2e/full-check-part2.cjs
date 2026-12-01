@@ -45,6 +45,22 @@ module.exports = async function part2({ browser, page, errA }) {
     await nav('Today');
     return t;
   });
+  await check(A, 'add calories burned by hand (on top of Apple Health), then remove', page, async () => {
+    await page.getByTestId('burned-calories').click();
+    await page.getByTestId('burned-drawer').waitFor();
+    await page.locator('#manual-burned').fill('250');
+    await page.getByRole('button', { name: /^Save$/ }).click();
+    await page.getByTestId('burned-drawer').waitFor({ state: 'detached' });
+    await page.waitForTimeout(800);
+    let t = await text(page.getByTestId('burned-calories'));
+    assert(/Burned 2,313 kcal/.test(t) && /added 250/.test(t), 'after add: ' + t);
+    await page.getByTestId('burned-calories').click();
+    await page.getByRole('button', { name: /^Remove$/ }).click();
+    await page.getByTestId('burned-drawer').waitFor({ state: 'detached' });
+    await page.waitForTimeout(800);
+    t = await text(page.getByTestId('burned-calories'));
+    assert(/Burned 2,063 kcal/.test(t) && !/added/.test(t), 'after remove: ' + t);
+  });
 
   // ---------------------------------------------------------------- Recipes & custom food
   await check(A, 'create a recipe and log a serving', page, async () => {
@@ -126,6 +142,15 @@ module.exports = async function part2({ browser, page, errA }) {
     assert(/Alex's day/.test(await text(card)), await text(card));
     await sam.page.waitForTimeout(1000);
     assert((await sam.page.getByTestId('burned-calories').count()) === 0, "Sam sees Alex's burned calories");
+  });
+  await check(B, 'add calories burned by hand without Apple Health', sam.page, async () => {
+    await sam.page.getByTestId('add-burned').click();
+    await sam.page.locator('#manual-burned').fill('180');
+    await sam.page.getByRole('button', { name: /^Save$/ }).click();
+    await sam.page.getByTestId('burned-drawer').waitFor({ state: 'detached' });
+    await sam.page.waitForTimeout(800);
+    const t = await text(sam.page.getByTestId('burned-calories'));
+    assert(/Burned 180 kcal/.test(t) && /added 180/.test(t), 'sam burned: ' + t);
   });
   await check(B, 'shared recipe and custom food are visible', sam.page, async () => {
     await sam.page.getByTestId('bottom-nav').getByText('Recipes', { exact: true }).click();

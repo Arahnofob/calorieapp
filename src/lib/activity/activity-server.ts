@@ -30,6 +30,17 @@ async function ensureActivitySchema(): Promise<void> {
           PRIMARY KEY (scope, date)
         )
       `);
+      // Calories burned typed in by hand (a workout without the watch, etc.).
+      // Kept apart from Apple Health values so a Shortcut run never overwrites it.
+      await getLibsqlClient().execute(`
+        CREATE TABLE IF NOT EXISTS activity_manual (
+          scope TEXT NOT NULL,
+          date TEXT NOT NULL,
+          kcal REAL NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY (scope, date)
+        )
+      `);
     })().catch((err) => {
       schemaReady = null;
       throw err;
@@ -75,6 +86,33 @@ export async function getActivityDay(profileId: string, date: string): Promise<A
     restingKcal: row.resting_kcal === null || row.resting_kcal === undefined ? null : Number(row.resting_kcal),
     updatedAt: Number(row.updated_at),
   };
+}
+
+/** Calories burned entered by hand for a day; 0 when none. */
+export async function getManualBurn(profileId: string, date: string): Promise<number> {
+  await ensureActivitySchema();
+  const res = await getLibsqlClient().execute({
+    sql: 'SELECT kcal FROM activity_manual WHERE scope = ? AND date = ?',
+    args: [profileId, date],
+  });
+  const kcal = (res.rows[0] as Record<string, unknown> | undefined)?.kcal;
+  return kcal === null || kcal === undefined ? 0 : Number(kcal);
+}
+
+/** Saves the hand-entered calories burned for a day; 0 removes it. */
+export async function saveManualBurn(profileId: string, date: string, kcal: number): Promise<number> {
+  await ensureActivitySchema();
+  const client = getLibsqlClient();
+  if (kcal <= 0) {
+    await client.execute({ sql: 'DELETE FROM activity_manual WHERE scope = ? AND date = ?', args: [profileId, date] });
+    return 0;
+  }
+  await client.execute({
+    sql: `INSERT INTO activity_manual (scope, date, kcal, updated_at) VALUES (?, ?, ?, ?)
+          ON CONFLICT(scope, date) DO UPDATE SET kcal = excluded.kcal, updated_at = excluded.updated_at`,
+    args: [profileId, date, kcal, Date.now()],
+  });
+  return kcal;
 }
 
 /** Last time this person's Shortcut sent anything (for the Settings status). */

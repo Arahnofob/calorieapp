@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Flame } from 'lucide-react';
+import { Flame, Plus } from 'lucide-react';
 import { tr, uiLocale } from '@/lib/i18n';
-import type { BurnedCalories } from '@/hooks/use-burned-calories';
+import { totalBurned, type BurnedCalories } from '@/hooks/use-burned-calories';
 
 const fmt = (n: number) => Math.round(n).toLocaleString(uiLocale());
 
@@ -12,10 +12,13 @@ export function CaloriesCard({
   consumed,
   target,
   burned = null,
+  onEditBurned,
 }: {
   consumed: number;
   target: number;
   burned?: BurnedCalories | null;
+  /** Opens the sheet to type calories burned by hand. */
+  onEditBurned?: () => void;
 }) {
   const remaining = target - consumed;
   const over = remaining < 0;
@@ -47,30 +50,45 @@ export function CaloriesCard({
           style={{ width: `${pct}%`, background: over ? 'var(--neutral-over)' : 'var(--macro-calories)' }}
         />
       </div>
-      {burned && (
-        <div data-testid="burned-calories" className="mt-3.5 flex items-center gap-2 text-sm text-muted-foreground">
+      {burned ? (
+        <button
+          type="button"
+          data-testid="burned-calories"
+          onClick={onEditBurned}
+          disabled={!onEditBurned}
+          className="mt-3.5 flex w-full items-center gap-2 text-left text-sm text-muted-foreground"
+        >
           <Flame className="w-4 h-4 shrink-0 text-[var(--macro-calories)]" aria-hidden="true" />
-          {burned.restingKcal !== null ? (
-            <p className="min-w-0">
-              {tr('Burned')}{' '}
-              <span className="font-semibold text-foreground tabular-nums">
-                {fmt(burned.activeKcal + burned.restingKcal)} {tr('kcal')}
-              </span>
+          <span className="min-w-0">
+            {tr('Burned')}{' '}
+            <span className="font-semibold text-foreground tabular-nums">
+              {fmt(totalBurned(burned))} {tr('kcal')}
+            </span>
+            {burned.activeKcal !== null && (
               <span className="tabular-nums">
                 {' · '}
                 {tr('active')} {fmt(burned.activeKcal)}
               </span>
-            </p>
-          ) : (
-            <p className="min-w-0">
-              {tr('Active calories')}{' '}
-              <span className="font-semibold text-foreground tabular-nums">
-                {fmt(burned.activeKcal)} {tr('kcal')}
+            )}
+            {burned.manualKcal > 0 && (
+              <span className="tabular-nums">
+                {' · '}
+                {tr('added')} {fmt(burned.manualKcal)}
               </span>
-            </p>
-          )}
-        </div>
-      )}
+            )}
+          </span>
+        </button>
+      ) : onEditBurned ? (
+        <button
+          type="button"
+          data-testid="add-burned"
+          onClick={onEditBurned}
+          className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+        >
+          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+          {tr('Add calories burned')}
+        </button>
+      ) : null}
     </section>
   );
 }

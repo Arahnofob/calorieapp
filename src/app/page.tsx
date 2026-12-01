@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useBurnedCalories } from '@/hooks/use-burned-calories';
 import { entriesToDraftItems } from '@/lib/meals/recheck';
+import { BurnedDrawer } from '@/components/today/burned-drawer';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db/opencalory-db';
 import { getTodayIsoDate, useLoggerStore } from '@/stores/logger-store';
@@ -64,6 +65,7 @@ export default function HomePage() {
 
   const showUndoToast = useLoggerStore((s) => s.showUndoToast);
   const burned = useBurnedCalories(activeDate);
+  const [burnedOpen, setBurnedOpen] = useState(false);
   const yesterdayIso = addDaysIso(activeDate, -1);
   const { dayLogs, yesterdayLogs, caloriesByDate, loggedDates } = useMemo(() => {
     const all = logs ?? [];
@@ -122,7 +124,12 @@ export default function HomePage() {
         </StaggerItem>
 
         <StaggerItem className={hideWhileLoading}>
-          <CaloriesCard consumed={summary.calories.consumed} target={summary.calories.target} burned={burned} />
+          <CaloriesCard
+            consumed={summary.calories.consumed}
+            target={summary.calories.target}
+            burned={burned}
+            onEditBurned={() => setBurnedOpen(true)}
+          />
         </StaggerItem>
 
         <StaggerItem className={hideWhileLoading}>
@@ -196,6 +203,7 @@ export default function HomePage() {
           <PartnerDayCard date={activeDate} />
         </StaggerItem>
       </PageStagger>
+      {burnedOpen && <BurnedDrawer date={activeDate} burned={burned} onClose={() => setBurnedOpen(false)} />}
     </AppShell>
   );
 }

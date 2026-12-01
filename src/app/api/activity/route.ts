@@ -4,8 +4,10 @@ import { getRequestProfileId } from '@/lib/household/profiles';
 import {
   getActivityDay,
   getLastActivitySync,
+  getManualBurn,
   parseKcal,
   saveActivityDay,
+  saveManualBurn,
   todayInTimeZone,
 } from '@/lib/activity/activity-server';
 
@@ -34,8 +36,12 @@ export async function GET(request: Request) {
   if (!ISO_DATE.test(date)) return badRequest('Invalid date. Expected YYYY-MM-DD.');
 
   try {
-    const [day, lastSyncedAt] = await Promise.all([getActivityDay(profileId, date), getLastActivitySync(profileId)]);
-    return NextResponse.json({ ok: true, day, lastSyncedAt }, { status: 200, headers: NO_STORE_HEADERS });
+    const [day, lastSyncedAt, manualKcal] = await Promise.all([
+      getActivityDay(profileId, date),
+      getLastActivitySync(profileId),
+      getManualBurn(profileId, date),
+    ]);
+    return NextResponse.json({ ok: true, day, manualKcal, lastSyncedAt }, { status: 200, headers: NO_STORE_HEADERS });
   } catch (err) {
     return serverError(err);
   }
@@ -82,6 +88,35 @@ export async function POST(request: Request) {
   try {
     const day = await saveActivityDay(profileId, { date, activeKcal, restingKcal });
     return NextResponse.json({ ok: true, day }, { status: 200, headers: NO_STORE_HEADERS });
+  } catch (err) {
+    return serverError(err);
+  }
+}
+
+/**
+ * PUT /api/activity  { "date": "2026-12-01", "manualKcal": 300 }
+ * Calories burned typed in the app (added on top of Apple Health). 0 clears it.
+ */
+export async function PUT(request: Request) {
+  const authError = requireSyncAuth(request);
+  if (authError) return authError;
+  const profileId = getRequestProfileId(request);
+  if (!profileId) return badRequest('Unknown household profile');
+
+  let body: Record<string, unknown>;
+  try {
+    body = ((await request.json()) ?? {}) as Record<string, unknown>;
+  } catch {
+    return badRequest('Send JSON like {"date": "2026-12-01", "manualKcal": 300}.');
+  }
+  const date = typeof body.date === 'string' ? body.date.trim() : '';
+  if (!ISO_DATE.test(date)) return badRequest('Invalid date. Expected YYYY-MM-DD.');
+  const kcal = body.manualKcal === '' || body.manualKcal === null ? 0 : parseKcal(body.manualKcal);
+  if (kcal === null) return badRequest('manualKcal must be a number of kcal.');
+
+  try {
+    const manualKcal = await saveManualBurn(profileId, date, kcal);
+    return NextResponse.json({ ok: true, date, manualKcal }, { status: 200, headers: NO_STORE_HEADERS });
   } catch (err) {
     return serverError(err);
   }

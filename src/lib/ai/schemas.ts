@@ -160,6 +160,8 @@ export const AiMealItemSchema = z.preprocess(
 export const AiMealScanResponseSchema = z.preprocess(
   (val) => (Array.isArray(val) ? { items: val } : val),
   z.object({
+    /** Short name for the whole dish, used when logging it as one meal. */
+    mealName: optionalTrimmedString,
     items: z.array(AiMealItemSchema).min(1),
   })
 );

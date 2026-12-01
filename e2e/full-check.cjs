@@ -162,6 +162,26 @@ const PHOTO = process.env.E2E_PHOTO || path.join(__dirname, 'plate.jpg');
     const restored = await text(page.getByTestId('meal-dinner'));
     assert(/sour cream/i.test(restored), 'undo did not restore: ' + restored);
   });
+  await check(A, 'AI photo logged as one meal (toggle) with the dish name', page, async () => {
+    await page.getByTestId('meal-snacks-log').click();
+    await page.getByRole('button', { name: /AI Meal Scan/ }).first().click();
+    await page.locator('input[type=file]').last().setInputFiles(PHOTO);
+    await page.getByRole('button', { name: /Analyze photo/ }).click();
+    await page.getByTestId('log-as-one').waitFor({ timeout: 10000 });
+    await page.getByRole('switch', { name: 'Log as one meal' }).check();
+    await page.getByRole('button', { name: /Confirm & Log/ }).click();
+    await page.waitForTimeout(1000);
+    const t = await text(page.getByTestId('meal-snacks'));
+    // 250 g varenyky (450 kcal) + 30 g sour cream (61 kcal) = one 511 kcal entry.
+    assert(/Varenyky with sour cream/.test(t) && /511/.test(t) && /280 g/.test(t), 'snacks: ' + t);
+    // Turn the remembered setting back off and remove the test meal.
+    await page.getByTestId('meal-snacks').getByText('Varenyky with sour cream').click();
+    await page.getByTestId('edit-entry-delete').click();
+    await page.waitForTimeout(500);
+    await page.evaluate(() => localStorage.setItem('forkcast-ai-log-as-one', '0'));
+    await page.reload();
+    await page.getByTestId('calories-card').waitFor();
+  });
   await check(A, 'quick add to Snacks', page, async () => {
     await page.getByTestId('meal-snacks-log').click();
     await page.getByRole('button', { name: /Quick Add Macros/ }).first().click();

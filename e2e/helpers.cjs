@@ -55,7 +55,7 @@ async function newPhone(browser, { profile = 'p1', lang, theme = 'light', mockAi
 
 async function mockAiRoutes(page) {
   const item = (name, grams, kcal100, p, c, f) => ({ name, grams, per100g: { calories: kcal100, protein: p, carbs: c, fat: f, fiber: 1 }, microsPer100g: {} });
-  await page.route('**/api/ai/meal-scan', (r) => r.fulfill({ json: { items: [item('Varenyky with potato', 250, 180, 5, 32, 3.5), item('Sour cream 20%', 30, 204, 2.8, 3.2, 20)] } }));
+  await page.route('**/api/ai/meal-scan', (r) => r.fulfill({ json: { mealName: 'Varenyky with sour cream', items: [item('Varenyky with potato', 250, 180, 5, 32, 3.5), item('Sour cream 20%', 30, 204, 2.8, 3.2, 20)] } }));
   await page.route('**/api/ai/refine', (r) => r.fulfill({ json: { items: [item('Varenyky with potato', 125, 180, 5, 32, 3.5)] } }));
   await page.route('**/api/ai/label-ocr', (r) => r.fulfill({ json: { name: 'Kraft Dinner', brand: 'Kraft', servingSize: 100, servingUnit: 'g', calories: 370, protein: 12, carbs: 70, fat: 4, fiber: 3 } }));
 }

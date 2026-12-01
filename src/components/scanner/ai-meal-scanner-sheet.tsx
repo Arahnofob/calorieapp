@@ -23,6 +23,7 @@ import { useLoggerStore, getTodayIsoDate, AiDraftItem } from '@/stores/logger-st
 import { db, generateId } from '@/lib/db/opencalory-db';
 import { scaleNutrition } from '@/lib/nutrition/scaling';
 import { RDA_MICRONUTRIENT_METADATA } from '@/lib/nutrition/daily-summary';
+import { combineIntoOneMeal, defaultOneMealName } from '@/lib/meals/combine';
 import { compressImageToJpeg } from '@/lib/media/image-compress';
 import { loadStaples } from '@/lib/foods/staples-search';
 import { SyncUnlockCard } from '@/components/auth/sync-unlock-modal';
@@ -58,6 +59,13 @@ const MEAL_SCAN_JPEG_QUALITY = 0.72;
 const EXTRA_PHOTO_MAX_DIMENSION = 1024;
 const EXTRA_PHOTO_JPEG_QUALITY = 0.78;
 export const MAX_EXTRA_PHOTOS = 3;
+
+const LOG_AS_ONE_KEY = 'forkcast-ai-log-as-one';
+
+/** Cache key for one scan: photo, note and extra photos. */
+function scanCacheKey(img: string, prompt: string, extras: string[]): string {
+  return `${img.trim() || 'text-only'}::${prompt.trim()}::${extraPhotosKey(img.trim() ? extras : [])}`;
+}
 
 /** Short cache key for the extra photos (avoids using whole data URLs as keys). */
 function extraPhotosKey(extras: string[]): string {
@@ -288,6 +296,17 @@ export function AiMealScannerSheet({
 
   const shouldSpeculate = enableSpeculativeScan ?? process.env.NODE_ENV !== 'test';
   const scanCacheRef = useRef<Map<string, AiDraftItem[]>>(new Map());
+  /** Dish names the AI gave per scan (same keys as scanCacheRef). */
+  const mealNameByKeyRef = useRef<Map<string, string>>(new Map());
+  // Log the AI's foods as one meal entry instead of one entry per ingredient (remembered).
+  const [logAsOne, setLogAsOne] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(LOG_AS_ONE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [oneMealName, setOneMealName] = useState('');
   const inFlightScanRef = useRef<{
     key: string;
     promise: Promise<AiDraftItem[]>;
@@ -356,7 +375,7 @@ export function AiMealScannerSheet({
       const trimmedImg = imgUrl ? imgUrl.trim() : '';
       const trimmedPrompt = ctxPrompt.trim();
       const extraPhotos = trimmedImg ? extras : [];
-      const cacheKey = `${trimmedImg || 'text-only'}::${trimmedPrompt}::${extraPhotosKey(extraPhotos)}`;
+      const cacheKey = scanCacheKey(trimmedImg, trimmedPrompt, extraPhotos);
 
       const cached = scanCacheRef.current.get(cacheKey);
       if (cached) {
@@ -512,6 +531,9 @@ export function AiMealScannerSheet({
             }
           }
           scanCacheRef.current.set(cacheKey, cloneDraftItems(itemsWithIds));
+          if (typeof data.mealName === 'string' && data.mealName.trim()) {
+            mealNameByKeyRef.current.set(cacheKey, data.mealName.trim());
+          }
 
           return itemsWithIds;
         }
@@ -566,7 +588,7 @@ export function AiMealScannerSheet({
     }
 
     const trimmed = contextPrompt.trim();
-    const cacheKey = `${imageDataUrl}::${trimmed}::${extraPhotosKey(extraImages)}`;
+    const cacheKey = scanCacheKey(imageDataUrl, trimmed, extraImages);
     if (
       scanCacheRef.current.has(cacheKey) ||
       inFlightScanRef.current?.key === cacheKey
@@ -777,8 +799,12 @@ export function AiMealScannerSheet({
     try {
       const extras = effectiveImage ? extraImages : [];
       const itemsWithIds = await executeMealScan(effectiveImage, trimmedContext, false, extras);
+      const mealName = mealNameByKeyRef.current.get(
+        scanCacheKey(effectiveImage ?? '', trimmedContext, extras)
+      );
 
       setAiDraft({
+        ...(mealName ? { mealName } : {}),
         // A new scan while updating a logged meal still replaces that meal's foods.
         ...(aiDraft?.recheck ? { recheck: aiDraft.recheck } : {}),
         imageDataUrl: effectiveImage,
@@ -967,7 +993,7 @@ export function AiMealScannerSheet({
     const targetSlot = recheck?.mealSlot ?? effectiveMealSlot;
     try {
       const now = Date.now();
-      const entries: FoodLogEntry[] = aiDraft.items.map((item, index) => {
+      let entries: FoodLogEntry[] = aiDraft.items.map((item, index) => {
         const scaled = scaleNutrition(
           item.per100g,
           item.microsPer100g ?? {},
@@ -1004,6 +1030,10 @@ export function AiMealScannerSheet({
         };
       });
 
+      if (logAsOne && entries.length > 1) {
+        entries = [combineIntoOneMeal(entries, oneMealName.trim() || defaultOneMealName(aiDraft))];
+      }
+
       let replaced: FoodLogEntry[] = [];
       await db.transaction('rw', db.foodLogs, async () => {
         if (recheck) {
@@ -1029,6 +1059,7 @@ export function AiMealScannerSheet({
       }
 
       resetDraft();
+      setOneMealName('');
       setInputMode('photo');
       setImageDataUrl(null);
       setExtraImages([]);
@@ -1755,6 +1786,49 @@ export function AiMealScannerSheet({
                     <span>Refine</span>
                   </button>
                 </form>
+
+                {/* Log the foods as one meal instead of one entry per ingredient */}
+                {(aiDraft?.items.length ?? 0) > 1 && (
+                  <div className="rounded-2xl bg-surface-sub border border-border px-3 py-2.5 space-y-2" data-testid="log-as-one">
+                    <label className="flex items-center justify-between gap-3 cursor-pointer">
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-foreground">{tr('Log as one meal')}</span>
+                        <span className="block text-[11px] text-muted-foreground">
+                          {logAsOne
+                            ? tr('One entry with the total; ingredients are kept in its note.')
+                            : tr('Each ingredient is logged separately.')}
+                        </span>
+                      </span>
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        aria-label={tr('Log as one meal')}
+                        checked={logAsOne}
+                        onChange={(e) => {
+                          const next = e.target.checked;
+                          setLogAsOne(next);
+                          try {
+                            localStorage.setItem(LOG_AS_ONE_KEY, next ? '1' : '0');
+                          } catch {
+                            // Not remembered in private mode; still applies now.
+                          }
+                        }}
+                        className="w-10 h-6 shrink-0 accent-[var(--primary)]"
+                      />
+                    </label>
+                    {logAsOne && (
+                      <input
+                        type="text"
+                        value={oneMealName}
+                        onChange={(e) => setOneMealName(e.target.value)}
+                        placeholder={defaultOneMealName(aiDraft)}
+                        aria-label={tr('Meal name')}
+                        data-no-translate
+                        className="w-full px-3 py-2 text-base sm:text-sm rounded-xl bg-card border border-border focus:outline-none focus:border-border-focus text-foreground placeholder:text-muted-foreground"
+                      />
+                    )}
+                  </div>
+                )}
 
                 {/* Primary & Secondary Action Buttons */}
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">

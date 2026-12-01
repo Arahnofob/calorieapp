@@ -95,9 +95,10 @@ export async function POST(request: Request) {
       : '',
     'Per component you MUST provide: name, grams (>0), per100g (calories, protein, carbs, fat, fiber in g), and microsPer100g (estimated per 100g for all applicable keys: sodiumMg, potassiumMg, calciumMg, ironMg, magnesiumMg, zincMg, vitaminAMcg, vitaminCMg, vitaminDMcg, vitaminB6Mg, vitaminB12Mcg, folateMcg, sugarG, addedSugarG, saturatedFatG, cholesterolMg, caffeineMg, alcoholG).',
     'ALWAYS include a populated microsPer100g object on every item with realistic non-zero estimates for its vitamins, minerals, and extended nutrients (sugarG, addedSugarG, saturatedFatG, cholesterolMg, caffeineMg, alcoholG); only omit individual keys whose value is 0.',
-    'Return ONLY a compact JSON object with a top-level "items" array (NOT a bare array) matching this schema:',
+    'Also give "mealName": a short everyday name for the whole dish (2-5 words), in the same language as the item names.',
+    'Return ONLY a compact JSON object with "mealName" and a top-level "items" array (NOT a bare array) matching this schema:',
     aiLanguageInstruction(language),
-    '{"items":[{"name":"Chicken Breast, Grilled","grams":150,"per100g":{"calories":165,"protein":31,"carbs":0,"fat":3.6,"fiber":0},"microsPer100g":{"sodiumMg":74,"potassiumMg":256,"calciumMg":15,"ironMg":1,"magnesiumMg":29,"zincMg":1,"vitaminB6Mg":0.6,"vitaminB12Mcg":0.3,"folateMcg":4,"saturatedFatG":1,"cholesterolMg":85}}]}',
+    '{"mealName":"Chicken with rice","items":[{"name":"Chicken Breast, Grilled","grams":150,"per100g":{"calories":165,"protein":31,"carbs":0,"fat":3.6,"fiber":0},"microsPer100g":{"sodiumMg":74,"potassiumMg":256,"calciumMg":15,"ironMg":1,"magnesiumMg":29,"zincMg":1,"vitaminB6Mg":0.6,"vitaminB12Mcg":0.3,"folateMcg":4,"saturatedFatG":1,"cholesterolMg":85}}]}',
   ]
     .filter(Boolean)
     .join('\n');
@@ -130,7 +131,10 @@ export async function POST(request: Request) {
 
     const parsed = parseAiJsonResponse(rawAiOutput, AiMealScanResponseSchema);
     const enrichedItems = await enrichMealItemsWithStaples(parsed.items);
-    return NextResponse.json({ items: enrichedItems }, { status: 200, headers: NO_STORE_HEADERS });
+    return NextResponse.json(
+      { items: enrichedItems, ...(parsed.mealName ? { mealName: parsed.mealName } : {}) },
+      { status: 200, headers: NO_STORE_HEADERS }
+    );
   } catch (err: unknown) {
     if (err instanceof AiServiceError) {
       return NextResponse.json(

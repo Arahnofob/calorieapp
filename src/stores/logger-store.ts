@@ -42,6 +42,8 @@ export interface AiDraft {
   extraImages?: string[];
   contextPrompt: string;
   items: AiDraftItem[];
+  /** Short name for the whole dish from the AI, used when logging it as one meal. */
+  mealName?: string;
   /** Set when updating foods that are already logged: saving replaces them. */
   recheck?: { entryIds: string[]; date: string; mealSlot: string };
 }

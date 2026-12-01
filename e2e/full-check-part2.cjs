@@ -230,6 +230,28 @@ module.exports = async function part2({ browser, page, errA }) {
     assert(await page.evaluate(() => document.documentElement.classList.contains('palette-citrus')), 'no citrus');
     await page.getByTestId('palette-sky').click();
   });
+  await check(A, 'Style switch: Paper and Mono change Today, remembered after reload, back to Classic', page, async () => {
+    await page.getByTestId('style-mono').click();
+    assert(await page.evaluate(() => document.documentElement.classList.contains('style-mono')), 'no mono class');
+    await nav('Today');
+    await page.locator('[data-testid=calories-card][data-style=mono]').waitFor({ timeout: 8000 });
+    await page.reload();
+    await page.locator('[data-testid=calories-card][data-style=mono]').waitFor({ timeout: 15000 });
+    // A meal is one line; tapping it shows its foods.
+    const toggle = page.getByTestId('meal-dinner-toggle');
+    await toggle.click();
+    assert(/Varenyky/i.test(await text(page.getByTestId('meal-dinner'))), 'mono meal did not open');
+    await page.getByTestId('profile-button').click();
+    await page.getByText('Data & Theme').click();
+    await page.getByTestId('style-paper').click();
+    await nav('Today');
+    await page.locator('[data-testid=calories-card][data-style=paper]').waitFor({ timeout: 8000 });
+    assert(/Eaten [\d,]+ of [\d,]+ kcal/.test(await text(page.getByTestId('calories-card'))), 'paper calories text');
+    await page.getByTestId('profile-button').click();
+    await page.getByText('Data & Theme').click();
+    await page.getByTestId('style-classic').click();
+    assert(!(await page.evaluate(() => /style-/.test(document.documentElement.className))), 'classic not restored');
+  });
   await check(A, 'backup export downloads JSON with data', page, async () => {
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), page.getByRole('button', { name: /^Export Backup$/ }).click()]);
     const file = `${OUT}/backup.json`;

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { useBurnedCalories } from '@/hooks/use-burned-calories';
 import { entriesToDraftItems } from '@/lib/meals/recheck';
 import { BurnedDrawer } from '@/components/today/burned-drawer';
+import { useUiStyle } from '@/components/theme/ui-style';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db/opencalory-db';
 import { getTodayIsoDate, useLoggerStore } from '@/stores/logger-store';
@@ -65,6 +66,7 @@ export default function HomePage() {
 
   const showUndoToast = useLoggerStore((s) => s.showUndoToast);
   const burned = useBurnedCalories(activeDate);
+  const uiStyle = useUiStyle();
   const [burnedOpen, setBurnedOpen] = useState(false);
   const yesterdayIso = addDaysIso(activeDate, -1);
   const { dayLogs, yesterdayLogs, caloriesByDate, loggedDates } = useMemo(() => {
@@ -104,6 +106,26 @@ export default function HomePage() {
   const selectDate = (iso: string) => {
     if (iso !== activeDate) setActiveDate(iso);
   };
+
+  const renderMealCard = (slot: (typeof MEAL_SLOTS)[number]) => (
+    <MealCard
+      slot={slot.id}
+      label={slot.label}
+      entries={meals[slot.id]}
+      onLog={() => openDock(slot.id)}
+      onEdit={(entry) => setEditingEntry(entry)}
+      yesterdayCount={yesterdayMeals[slot.id].length}
+      onCopyYesterday={() => void copyYesterday(slot.id)}
+      onRecheck={() =>
+        startAiRecheck({
+          imageDataUrl: null,
+          contextPrompt: '',
+          items: entriesToDraftItems(meals[slot.id]),
+          recheck: { entryIds: meals[slot.id].map((e) => e.id), date: activeDate, mealSlot: slot.id },
+        })
+      }
+    />
+  );
 
   return (
     <AppShell>
@@ -156,27 +178,24 @@ export default function HomePage() {
           <h2 className="pt-2 px-1 text-[22px] font-bold tracking-tight text-foreground">{tr('Meals')}</h2>
         </StaggerItem>
 
-        {MEAL_SLOTS.map((slot) => (
-          <StaggerItem key={slot.id} className={hideWhileLoading}>
-            <MealCard
-              slot={slot.id}
-              label={slot.label}
-              entries={meals[slot.id]}
-              onLog={() => openDock(slot.id)}
-              onEdit={(entry) => setEditingEntry(entry)}
-              yesterdayCount={yesterdayMeals[slot.id].length}
-              onCopyYesterday={() => void copyYesterday(slot.id)}
-              onRecheck={() =>
-                startAiRecheck({
-                  imageDataUrl: null,
-                  contextPrompt: '',
-                  items: entriesToDraftItems(meals[slot.id]),
-                  recheck: { entryIds: meals[slot.id].map((e) => e.id), date: activeDate, mealSlot: slot.id },
-                })
-              }
-            />
+        {uiStyle === 'classic' ? (
+          MEAL_SLOTS.map((slot) => (
+            <StaggerItem key={slot.id} className={hideWhileLoading}>
+              {renderMealCard(slot)}
+            </StaggerItem>
+          ))
+        ) : (
+          // Paper and Mono: the meals form one continuous list.
+          <StaggerItem className={hideWhileLoading}>
+            <div>
+              {MEAL_SLOTS.map((slot) => (
+                <React.Fragment key={slot.id}>
+                  {renderMealCard(slot)}
+                </React.Fragment>
+              ))}
+            </div>
           </StaggerItem>
-        ))}
+        )}
 
         {!loading && summary.calories.target - summary.calories.consumed > 150 && (
           <StaggerItem>

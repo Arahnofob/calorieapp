@@ -10,7 +10,10 @@ import { MotionRoot } from "@/components/motion/motion-primitives";
 import { RouteDirectionProvider } from "@/components/motion/route-direction-context";
 import "./globals.css";
 import "./palettes.css";
+import "./ui-styles.css";
 import { DEFAULT_PALETTE, PALETTE_BOOT_SCRIPT } from "@/components/theme/palettes";
+import { UI_STYLE_BOOT_SCRIPT } from "@/components/theme/ui-style-boot";
+import { UiStyleSync } from "@/components/theme/ui-style-sync";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -71,10 +74,11 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: PALETTE_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: PALETTE_BOOT_SCRIPT + UI_STYLE_BOOT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         <ThemeProvider defaultTheme="system">
+          <UiStyleSync />
           <MotionRoot>
             <RouteDirectionProvider>
               <PwaRegister />

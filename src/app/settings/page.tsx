@@ -8,6 +8,7 @@ import React, { useState } from "react";
 import { AppShell } from "@/components/shell/app-shell";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { PalettePicker } from "@/components/theme/palette-picker";
+import { StylePicker } from "@/components/theme/style-picker";
 import { BackupPanel } from "@/components/settings/backup-panel";
 import { GoalsCalculatorForm } from "@/components/settings/goals-calculator-form";
 import { AiHealthStatusCard } from "@/components/settings/ai-health-status-card";
@@ -131,6 +132,10 @@ export default function SettingsPage() {
                   </div>
                 </div>
                 <ThemeSwitcher />
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-sm font-bold text-foreground">Style</h3>
+                <StylePicker />
               </div>
               <PalettePicker />
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">

@@ -367,6 +367,18 @@ export const UK_DICTIONARY: Record<string, string> = {
   'Search foods to add as ingredient...': 'Знайдіть продукт для рецепта...',
   'Ingredient name (e.g. Olive Oil)': 'Назва інгредієнта (напр. олія)',
   'Ingredient name': 'Назва інгредієнта',
+  'App style': 'Стиль програми',
+  'Style': 'Стиль',
+  'Classic': 'Класичний',
+  'Paper': 'Папір',
+  'Mono': 'Моно',
+  'Cards with soft colours': 'Картки з м’якими кольорами',
+  'White, airy, thin lines': 'Біло, легко, тонкі лінії',
+  'Black and white, big numbers': 'Чорно-біло, великі цифри',
+  'Over': 'Понад',
+  'Left': 'Залишилось',
+  'Nothing yet': 'Ще нічого',
+  'add': 'додати',
   'The AI answer came back incomplete. Please try again.': 'Відповідь ШІ прийшла неповною. Спробуйте ще раз.',
   'Import from a link or text': 'Імпорт за посиланням або текстом',
   'Link or ingredients': 'Посилання або інгредієнти',
@@ -1026,6 +1038,15 @@ type Replacer = (m: RegExpExecArray) => string;
 
 /** Sentences with numbers or names in them. First match wins. */
 export const UK_PATTERNS: [RegExp, Replacer][] = [
+  [/^Eaten (.+) of (.+) kcal$/, (m) => `З’їдено ${m[1]} з ${m[2]} ккал`],
+  [/^([\d\s,.\u00a0\u202f]+) of ([\d\s,.\u00a0\u202f]+) kcal$/, (m) => `${m[1]} з ${m[2]} ккал`],
+  [/^(\d+) foods?$/, (m) => {
+    const n = Number(m[1]);
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    const word = mod10 === 1 && mod100 !== 11 ? 'продукт' : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'продукти' : 'продуктів';
+    return `${n} ${word}`;
+  }],
   [/^Imported (\d+) ingredients\. Check the amounts before saving\.$/, (m) => `Імпортовано інгредієнтів: ${m[1]}. Перевірте кількості перед збереженням.`],
   [/^Imported (\d+) ingredients from (.*)\. Check the amounts before saving\.$/, (m) => `Імпортовано інгредієнтів: ${m[1]} з ${m[2]}. Перевірте кількості перед збереженням.`],
   [/^The website answered with an error \((\d+)\)\.$/, (m) => `Сайт відповів помилкою (${m[1]}).`],

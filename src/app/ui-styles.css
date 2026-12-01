@@ -1,0 +1,126 @@
+/*
+ * App styles (Settings -> Data & Theme -> Style), on top of the colour palette.
+ *   html.style-paper : white and airy, no boxes, thin dividers; keeps the palette's accent colour
+ *   html.style-mono  : black and white, big type, a black pill menu; ignores the palette's colours
+ * Loaded after palettes.css so these tokens win at equal specificity.
+ * Today's cards change their layout too (see useUiStyle in the components).
+ */
+
+/* ------------------------------------------------------------------ Paper */
+html.style-paper.light {
+  --background: #ffffff;
+  --card: #ffffff;
+  --surface-sub: #f3f4f6;
+  --surface-elevated: #ffffff;
+  --border: rgba(15, 23, 42, 0.08);
+  --backdrop-top: #ffffff;
+}
+html.style-paper.dark {
+  --background: #0f1114;
+  --card: #0f1114;
+  --surface-sub: #1b1e23;
+  --surface-elevated: #16191d;
+  --border: rgba(255, 255, 255, 0.09);
+  --backdrop-top: #0f1114;
+}
+html.style-paper body::before {
+  background-image: none;
+}
+html.style-paper .bg-card {
+  box-shadow: none;
+}
+html.style-paper .rounded-3xl:not(.surface-elevated-sheet) {
+  border-radius: 1rem;
+}
+/* Menu: a plain full-width bar with a hairline on top. */
+html.style-paper .mobile-bottom-chrome > div {
+  background: var(--background);
+  border-top: 1px solid var(--border);
+  padding-top: 0.25rem;
+}
+html.style-paper [data-testid='bottom-nav'] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none !important;
+  border-radius: 0;
+}
+html.style-paper [data-testid='bottom-nav'] a[aria-current='page'] {
+  background: transparent;
+  color: var(--primary);
+}
+html.style-paper [data-testid='fab-add'] {
+  width: 52px;
+  height: 52px;
+  box-shadow: none !important;
+}
+
+/* ------------------------------------------------------------------- Mono */
+html.style-mono.light {
+  --background: #fafafa;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --muted-foreground: #737373;
+  --surface-sub: #f0f0f0;
+  --surface-elevated: #ffffff;
+  --accent: #f0f0f0;
+  --border: #e8e8e8;
+  --primary: #0a0a0a;
+  --primary-foreground: #ffffff;
+  --glass-primary-gradient: linear-gradient(180deg, #262626 0%, #0a0a0a 100%);
+  --macro-calories: #0a0a0a;
+  --macro-protein: #0a0a0a;
+  --macro-carbs: #525252;
+  --macro-fat: #a3a3a3;
+  --macro-fiber: #737373;
+  --neutral-over: #0a0a0a;
+  --backdrop-top: #fafafa;
+}
+html.style-mono.dark {
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --card: #141414;
+  --card-foreground: #fafafa;
+  --muted-foreground: #a3a3a3;
+  --surface-sub: #1f1f1f;
+  --surface-elevated: #141414;
+  --accent: #1f1f1f;
+  --border: #262626;
+  --primary: #fafafa;
+  --primary-foreground: #0a0a0a;
+  --glass-primary-gradient: linear-gradient(180deg, #ffffff 0%, #e5e5e5 100%);
+  --macro-calories: #fafafa;
+  --macro-protein: #fafafa;
+  --macro-carbs: #a3a3a3;
+  --macro-fat: #6b6b6b;
+  --macro-fiber: #8a8a8a;
+  --neutral-over: #fafafa;
+  --backdrop-top: #0a0a0a;
+}
+html.style-mono body::before {
+  background-image: none;
+}
+html.style-mono .bg-card {
+  box-shadow: none;
+}
+html.style-mono .rounded-3xl:not(.surface-elevated-sheet) {
+  border-radius: 0.875rem;
+}
+/* Menu: a black pill (white in dark mode) with the + inside its row. */
+html.style-mono [data-testid='bottom-nav'] {
+  background: var(--primary);
+  border-color: transparent;
+}
+html.style-mono [data-testid='bottom-nav'] a {
+  color: color-mix(in srgb, var(--primary-foreground) 60%, transparent);
+}
+html.style-mono [data-testid='bottom-nav'] a[aria-current='page'] {
+  background: transparent;
+  color: var(--primary-foreground);
+}
+html.style-mono [data-testid='fab-add'] {
+  background: var(--primary-foreground);
+  color: var(--primary);
+  border: 2px solid var(--primary);
+  box-shadow: none !important;
+}

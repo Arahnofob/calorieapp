@@ -10,6 +10,15 @@ import Anthropic from '@anthropic-ai/sdk';
  */
 
 export const DEFAULT_CLAUDE_MODEL = 'claude-haiku-5-5';
+/**
+ * Photo work (meal photos, nutrition labels, refining a scanned meal) needs
+ * better judgement of portions and ingredients than the fast model has, so it
+ * uses a smarter model. Text-only tasks stay on the fast, cheaper one.
+ */
+export const DEFAULT_VISION_MODEL = 'claude-sonnet-5-5';
+/** Models that take server-side refusal fallback ("default" routing). */
+const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+const MODELS_WITH_FALLBACK = /^claude-(sonnet-5-5|opus-5-5|opus-5|fable-5-[12]|mythos-5-[12])$/;
 const DEFAULT_TIMEOUT_MS = 45_000;
 // Thinking tokens count toward max_tokens, so leave generous room above the
 // size of the JSON answer the routes ask for.
@@ -30,6 +39,9 @@ export interface ClaudeConfig {
   apiKey: string;
   model: string;
   effort: ClaudeEffort;
+  /** Model and effort for photo work (see DEFAULT_VISION_MODEL). */
+  visionModel: string;
+  visionEffort: ClaudeEffort;
   /** Needed only for organization-wide keys that are not scoped to one workspace. */
   workspaceId: string;
 }
@@ -41,7 +53,11 @@ export function getClaudeConfig(): ClaudeConfig {
   const effort: ClaudeEffort =
     rawEffort === 'medium' || rawEffort === 'high' ? rawEffort : 'low';
   const workspaceId = process.env.ANTHROPIC_WORKSPACE_ID?.trim() || '';
-  return { isConfigured: apiKey.length > 0, apiKey, model, effort, workspaceId };
+  const visionModel = process.env.ANTHROPIC_VISION_MODEL?.trim() || DEFAULT_VISION_MODEL;
+  const rawVisionEffort = process.env.ANTHROPIC_VISION_EFFORT?.trim().toLowerCase();
+  const visionEffort: ClaudeEffort =
+    rawVisionEffort === 'low' || rawVisionEffort === 'high' ? rawVisionEffort : 'medium';
+  return { isConfigured: apiKey.length > 0, apiKey, model, effort, visionModel, visionEffort, workspaceId };
 }
 
 export class ClaudeRequestError extends Error {
@@ -149,6 +165,13 @@ export function toClaudeRequest(messages: unknown[]): {
   };
 }
 
+/** The parts of a (beta or regular) Messages reply this module reads. */
+interface ClaudeReply {
+  stop_reason: string | null;
+  model: string;
+  content: ReadonlyArray<{ type: string }>;
+}
+
 export interface ClaudeCallOptions {
   maxTokens?: number;
   timeoutMs?: number;
@@ -159,6 +182,8 @@ export interface ClaudeCallOptions {
    * to be parsed and can occasionally be malformed.
    */
   jsonSchema?: Record<string, unknown>;
+  /** 'vision' uses the smarter photo model (meal photos, labels, refining a scanned meal). */
+  tier?: 'fast' | 'vision';
 }
 
 let cachedClient: { cacheKey: string; client: Anthropic } | null = null;
@@ -251,25 +276,36 @@ export async function callClaude(
   const request = toClaudeRequest(messages);
   const client = getClient(config.apiKey, config.workspaceId);
 
-  const send = (jsonSchema: Record<string, unknown> | undefined) =>
-    client.messages.create(
-      {
-        model: config.model,
-        max_tokens: Math.max(options.maxTokens ?? 0, MIN_MAX_TOKENS),
-        output_config: {
-          effort: config.effort,
-          ...(jsonSchema ? { format: { type: 'json_schema' as const, schema: jsonSchema } } : {}),
-        },
-        ...(request.system ? { system: request.system } : {}),
-        messages: request.messages,
-      },
-      {
-        timeout: Math.max(options.timeoutMs ?? 0, DEFAULT_TIMEOUT_MS),
-        signal: options.signal,
-      }
-    );
+  const model = options.tier === 'vision' ? config.visionModel : config.model;
+  const effort = options.tier === 'vision' ? config.visionEffort : config.effort;
+  const useFallback = MODELS_WITH_FALLBACK.test(model);
 
-  let response: Anthropic.Message;
+  const send = (jsonSchema: Record<string, unknown> | undefined): Promise<ClaudeReply> => {
+    const body = {
+      model,
+      max_tokens: Math.max(options.maxTokens ?? 0, MIN_MAX_TOKENS),
+      output_config: {
+        effort,
+        ...(jsonSchema ? { format: { type: 'json_schema' as const, schema: jsonSchema } } : {}),
+      },
+      ...(request.system ? { system: request.system } : {}),
+      messages: request.messages,
+    };
+    const requestOptions = {
+      timeout: Math.max(options.timeoutMs ?? 0, DEFAULT_TIMEOUT_MS),
+      signal: options.signal,
+    };
+    // On models that support it, a policy decline is retried server-side on
+    // the model's default fallback (opt-in; harmless for food photos).
+    return useFallback
+      ? client.beta.messages.create(
+          { ...(body as Anthropic.Beta.Messages.MessageCreateParamsNonStreaming), betas: [FALLBACK_BETA], fallbacks: 'default' },
+          requestOptions
+        )
+      : client.messages.create(body as Anthropic.MessageCreateParamsNonStreaming, requestOptions);
+  };
+
+  let response: ClaudeReply;
   try {
     try {
       response = await send(options.jsonSchema);
@@ -298,13 +334,15 @@ export async function callClaude(
   }
 
   const text = response.content
-    .filter((block): block is Anthropic.TextBlock => block.type === 'text')
-    .map((block) => block.text)
+    .map((block) => {
+      const text = (block as { text?: unknown }).text;
+      return block.type === 'text' && typeof text === 'string' ? text : '';
+    })
     .join('')
     .trim();
 
   if (!text) {
     throw new ClaudeRequestError('Claude returned an empty answer', 502);
   }
-  return { content: text, model: response.model || config.model };
+  return { content: text, model: response.model || model };
 }

@@ -250,3 +250,44 @@ describe('structured outputs (reply schema)', () => {
     expect(second.output_config.format).toBeUndefined();
   });
 });
+
+describe('smarter model for photos', () => {
+  beforeEach(() => {
+    process.env.ANTHROPIC_API_KEY = 'sk-ant-test';
+    delete process.env.ANTHROPIC_VISION_MODEL;
+    delete process.env.ANTHROPIC_VISION_EFFORT;
+    resetClaudeClientForTests();
+    clearAiRuntimeCaches();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete process.env.ANTHROPIC_API_KEY;
+  });
+
+  it('photo work uses Claude Sonnet 5.5 at medium effort with server-side fallback; text stays on the fast model', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => claudeReply('{"items":[]}'));
+    await callClaude([{ role: 'user', content: 'photo' }], { tier: 'vision' });
+    const [url1, init1] = fetchMock.mock.calls[0];
+    const body1 = JSON.parse(String(init1?.body));
+    expect(body1.model).toBe('claude-sonnet-5-5');
+    expect(body1.output_config.effort).toBe('medium');
+    expect(body1.fallbacks).toBe('default');
+    expect(String(url1)).toContain('/v1/messages');
+    const headers1 = new Headers(init1?.headers as HeadersInit);
+    expect(headers1.get('anthropic-beta')).toContain('server-side-fallback-2026-07-01');
+    expect(body1.temperature).toBeUndefined();
+
+    await callClaude([{ role: 'user', content: 'text' }]);
+    const body2 = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+    expect(body2.model).toBe(DEFAULT_CLAUDE_MODEL);
+    expect(body2.fallbacks).toBeUndefined();
+  });
+
+  it('the photo model and its effort can be changed in Vercel', () => {
+    process.env.ANTHROPIC_VISION_MODEL = 'claude-opus-5-5';
+    process.env.ANTHROPIC_VISION_EFFORT = 'high';
+    expect(getClaudeConfig()).toMatchObject({ visionModel: 'claude-opus-5-5', visionEffort: 'high' });
+    delete process.env.ANTHROPIC_VISION_MODEL;
+    delete process.env.ANTHROPIC_VISION_EFFORT;
+  });
+});

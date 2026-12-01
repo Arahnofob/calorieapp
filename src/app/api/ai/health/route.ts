@@ -5,6 +5,7 @@ import {
   sanitizeError,
 } from '@/lib/ai/openai-compat';
 import { NO_STORE_HEADERS, requireSyncAuth } from '@/lib/auth/sync-auth';
+import { getClaudeConfig } from '@/lib/ai/claude';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -28,18 +29,39 @@ export async function GET(request?: Request) {
     );
   }
 
+  // With Claude, also check the smarter photo model (it can differ in access or limits).
+  const visionProbe =
+    config.provider === 'anthropic'
+      ? callVisionChatCompletionWithMeta([{ role: 'user', content: 'Respond with OK' }], {
+          timeoutMs: 45000,
+          responseFormat: false,
+          tier: 'vision',
+        }).then(
+          (r) => ({ visionModel: r.model, visionReachable: true as const }),
+          (err: unknown) => ({
+            visionModel: getClaudeConfig().visionModel,
+            visionReachable: false as const,
+            visionError: sanitizeError(err instanceof Error ? err.message : String(err), config.apiKeys, config.customHeaders),
+          })
+        )
+      : Promise.resolve({});
+
   try {
     // Perform a lightweight probe (with parallel ping across fallback candidates if configured)
-    const result = await callVisionChatCompletionWithMeta(
-      [{ role: 'user', content: 'Respond with OK' }],
-      { timeoutMs: 45000, responseFormat: false }
-    );
+    const [result, vision] = await Promise.all([
+      callVisionChatCompletionWithMeta([{ role: 'user', content: 'Respond with OK' }], {
+        timeoutMs: 45000,
+        responseFormat: false,
+      }),
+      visionProbe,
+    ]);
 
     return NextResponse.json(
       {
         configured: true,
         model: result.model,
         reachable: true,
+        ...vision,
       },
       { status: 200, headers }
     );

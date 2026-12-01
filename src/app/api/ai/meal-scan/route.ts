@@ -125,6 +125,7 @@ export async function POST(request: Request) {
         temperature: 0,
         maxTokens: 6000,
         jsonSchema: MEAL_SCAN_JSON_SCHEMA,
+        tier: 'vision',
         timeoutMs: extras.length > 0 ? 38000 : 25000,
         signal: request.signal,
       }

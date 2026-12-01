@@ -1,11 +1,16 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { tr } from '@/lib/i18n';
 import { Sparkles, RefreshCw, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { useLoggerStore } from '@/stores/logger-store';
 import { SyncUnlockCard } from '@/components/auth/sync-unlock-modal';
 
 interface AiHealthStatus {
+  /** Claude only: the smarter model used for photos, and whether it answered. */
+  visionModel?: string;
+  visionReachable?: boolean;
+  visionError?: string;
   configured: boolean;
   model: string;
   reachable: boolean;
@@ -140,6 +145,23 @@ export function AiHealthStatusCard() {
                 {status.model}
               </span>
             </div>
+          )}
+
+          {status.visionModel && (
+            <div className="flex items-center justify-between gap-2" data-testid="ai-vision-model">
+              <span className="text-muted-foreground">{tr('Photo model')}:</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="font-mono text-[11px] text-foreground bg-card px-2 py-0.5 rounded-md">{status.visionModel}</span>
+                {status.visionReachable ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[var(--macro-carbs)]" aria-label={tr('Reachable')} />
+                ) : (
+                  <AlertTriangle className="w-3.5 h-3.5 text-[var(--neutral-over)]" aria-label={tr('Unavailable')} />
+                )}
+              </span>
+            </div>
+          )}
+          {status.visionModel && !status.visionReachable && status.visionError && (
+            <p className="text-[11px] text-[var(--neutral-over)]">{status.visionError}</p>
           )}
 
           <div className="flex items-center justify-between">

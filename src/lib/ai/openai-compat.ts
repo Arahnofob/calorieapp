@@ -197,6 +197,8 @@ export interface CallVisionOptions {
   signal?: AbortSignal;
   /** Reply shape for Claude's structured outputs (ignored by other providers). */
   jsonSchema?: Record<string, unknown>;
+  /** 'vision' = Claude's smarter photo model (ignored by other providers). */
+  tier?: 'fast' | 'vision';
 }
 
 export interface VisionCompletionResult {
@@ -611,6 +613,7 @@ export async function callVisionChatCompletionWithMeta(
         timeoutMs: options?.timeoutMs,
         signal: options?.signal,
         jsonSchema: options?.jsonSchema,
+        tier: options?.tier,
       });
       return { content: result.content, model: result.model, keyIndex: 0 };
     } catch (err: unknown) {

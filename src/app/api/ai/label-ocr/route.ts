@@ -72,6 +72,7 @@ export async function POST(request: Request) {
         maxTokens: 2000,
         signal: request.signal,
         jsonSchema: LABEL_OCR_JSON_SCHEMA,
+        tier: 'vision',
       }
     );
 

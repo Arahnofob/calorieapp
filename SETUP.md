@@ -7,7 +7,7 @@ one settings page, and press Deploy.
 | Service | What it does | Cost |
 |---|---|---|
 | **Turso** | Stores your diaries so both phones see the same data | Free |
-| **Anthropic** | Claude reads food photos and descriptions | Pay as you go, about $0.001 per photo with Claude Haiku 5.5 |
+| **Anthropic** | Claude reads food photos and descriptions | Pay as you go: about 3–4¢ per photo (Claude Sonnet 5.5), well under 1¢ for text tasks (Claude Haiku 5.5) |
 | **Vercel** | Runs the app at a web address | Free (Hobby plan) |
 
 Barcode scanning and food search are always free. Only photo/description
@@ -72,7 +72,9 @@ Keep both values in a note for Step 3.
    | Name | Value |
    |---|---|
    | `NEXT_PUBLIC_APP_NAME` | Name under the home-screen icon (default `Forkcast`) |
-   | `ANTHROPIC_MODEL` | `claude-opus-5-5` for more accurate (but pricier, ~2–4¢) photo estimates. Default is `claude-haiku-5-5`. |
+   | `ANTHROPIC_VISION_MODEL` | Model for photos (meal photos, labels, refining a scanned meal). Default `claude-sonnet-5-5`; `claude-opus-5-5` is more accurate still (~7¢ a photo), `claude-haiku-5-5` the cheapest. |
+   | `ANTHROPIC_VISION_EFFORT` | `low`, `medium` (default) or `high`: how much the photo model thinks. |
+   | `ANTHROPIC_MODEL` | Model for text tasks (recipe import, meal ideas). Default `claude-haiku-5-5`. |
    | `USDA_API_KEY` | A free key from <https://fdc.nal.usda.gov/api-key-signup.html> for more online food search results |
    | `HOUSEHOLD_TIMEZONE` | Default `America/Toronto`; e.g. `America/Vancouver` |
 
@@ -102,7 +104,7 @@ Then set your goals: **Settings → Targets** (each of you has your own).
 ## Check that everything works
 
 - **Settings → Sync & AI**: the database card should say *Turso Cloud* and the
-  AI card should show `claude-haiku-5-5` after **Test AI Connection**.
+  AI card should show `claude-haiku-5-5` and, as the photo model, `claude-sonnet-5-5` after **Test AI Connection**.
 - Log something on one phone, then open the dashboard on the other phone: it
   should appear in the "*Name*'s day" card.
 - Scan a barcode from your pantry, and try **+ → AI Meal Scan** with a photo and

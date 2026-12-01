@@ -57,6 +57,7 @@ async function mockAiRoutes(page) {
   const item = (name, grams, kcal100, p, c, f) => ({ name, grams, per100g: { calories: kcal100, protein: p, carbs: c, fat: f, fiber: 1 }, microsPer100g: {} });
   await page.route('**/api/ai/meal-scan', (r) => r.fulfill({ json: { mealName: 'Varenyky with sour cream', items: [item('Varenyky with potato', 250, 180, 5, 32, 3.5), item('Sour cream 20%', 30, 204, 2.8, 3.2, 20)] } }));
   await page.route('**/api/ai/refine', (r) => r.fulfill({ json: { items: [item('Varenyky with potato', 125, 180, 5, 32, 3.5)] } }));
+  await page.route('**/api/ai/recipe-import', (r) => r.fulfill({ json: { title: 'Holubtsi', servings: 4, sourceUrl: 'https://recipes.example.com/holubtsi', items: [item('Cabbage leaves', 400, 25, 1.3, 5.8, 0.1), item('Rice', 150, 130, 2.7, 28, 0.3), item('Ground pork', 300, 263, 17, 0, 21)] } }));
   await page.route('**/api/ai/label-ocr', (r) => r.fulfill({ json: { name: 'Kraft Dinner', brand: 'Kraft', servingSize: 100, servingUnit: 'g', calories: 370, protein: 12, carbs: 70, fat: 4, fiber: 3 } }));
 }
 

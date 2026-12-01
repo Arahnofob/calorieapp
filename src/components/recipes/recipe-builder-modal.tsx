@@ -10,7 +10,7 @@ import {
 } from '@/lib/recipes/recipe-builder';
 
 export { foodLogEntryToRecipeIngredient, foodLogEntriesToRecipeIngredients };
-import { db } from '@/lib/db/opencalory-db';
+import { db, generateId } from '@/lib/db/opencalory-db';
 import { scaleNutrition } from '@/lib/nutrition/scaling';
 import { searchStaples, filterStaples } from '@/lib/foods/staples-search';
 import { searchUsdaFoods } from '@/lib/foods/usda-adapter';
@@ -33,7 +33,11 @@ import {
   Check,
   Loader2,
   RotateCcw,
+  Link2,
+  ExternalLink,
 } from 'lucide-react';
+import { getLang, tr } from '@/lib/i18n';
+import { aiItemsToRecipeIngredients, type AiIngredientItem } from '@/lib/recipes/ai-ingredients';
 
 const RECIPE_DRAFT_KEY = 'macro_recipe_draft_v1';
 
@@ -161,6 +165,12 @@ export function RecipeBuilderModal({
   const [touchedName, setTouchedName] = useState(false);
   const [touchedServings, setTouchedServings] = useState(false);
   const [hasRestoredDraft, setHasRestoredDraft] = useState(false);
+  // Import from a web link
+  const [sourceUrl, setSourceUrl] = useState('');
+  const [importUrl, setImportUrl] = useState('');
+  const [isImporting, setIsImporting] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importNote, setImportNote] = useState<string | null>(null);
 
   const parsedServingsRaw = parseInt(servingsInput, 10);
   const defaultServings = Math.max(1, Number.isFinite(parsedServingsRaw) ? parsedServingsRaw : 1);
@@ -211,6 +221,10 @@ export function RecipeBuilderModal({
     if (isOpen) {
       setTouchedName(false);
       setTouchedServings(false);
+      setSourceUrl(initialRecipe?.sourceUrl ?? '');
+      setImportUrl('');
+      setImportError(null);
+      setImportNote(null);
       if (initialRecipe) {
         const hasCookedOverride =
           typeof initialRecipe.cookedWeightGrams === 'number' &&
@@ -580,6 +594,58 @@ export function RecipeBuilderModal({
     setIngredients((prev) => prev.filter((_, i) => i !== index));
   };
 
+  // Reads a recipe from a web page: title, servings and ingredients with nutrition.
+  const handleImportFromLink = async () => {
+    const input = importUrl.trim();
+    if (!input || isImporting) return;
+    // A single link (with or without https://) is opened; anything else is pasted recipe text.
+    const isLink = !/\s/.test(input) && (/^https?:\/\//i.test(input) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(input));
+    const url = isLink ? (/^https?:\/\//i.test(input) ? input : `https://${input}`) : '';
+    setIsImporting(true);
+    setImportError(null);
+    setImportNote(null);
+    try {
+      const res = await fetch('/api/ai/recipe-import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(isLink ? { url, language: getLang() } : { text: input, language: getLang() }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        title?: string;
+        servings?: number;
+        items?: AiIngredientItem[];
+        sourceUrl?: string;
+      };
+      if (!res.ok || !Array.isArray(data.items) || data.items.length === 0) {
+        setImportError(data.error || tr('Could not read a recipe from this link.'));
+        return;
+      }
+      const rows = mapIngredientRows(aiItemsToRecipeIngredients(data.items, generateId));
+      setIngredients((prev) => [...prev, ...rows]);
+      if (!name.trim() && data.title) setName(data.title);
+      if (data.servings && data.servings >= 1) setServingsInput(String(data.servings));
+      if (data.sourceUrl) setSourceUrl(data.sourceUrl);
+      setImportUrl('');
+      let host = '';
+      try {
+        host = data.sourceUrl ? new URL(data.sourceUrl).hostname.replace(/^www\./, '') : '';
+      } catch {
+        host = '';
+      }
+      setImportNote(
+        host
+          ? tr(`Imported ${rows.length} ingredients from ${host}. Check the amounts before saving.`)
+          : tr(`Imported ${rows.length} ingredients. Check the amounts before saving.`)
+      );
+      triggerHaptic(10);
+    } catch {
+      setImportError(tr('Could not read a recipe from this link.'));
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
   const handleSave = async () => {
     if (!name.trim()) return;
 
@@ -595,6 +661,7 @@ export function RecipeBuilderModal({
         defaultServings: Math.max(1, defaultServings),
         gramWeights,
         cookedWeightGrams: effectiveCookedWeightGrams ?? null,
+        ...(sourceUrl ? { sourceUrl } : {}),
       });
       if (!initialRecipe && !hasSeedIngredients) {
         try {
@@ -666,6 +733,66 @@ export function RecipeBuilderModal({
 
         {/* Modal Content Scrollable Area */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4 text-xs">
+          {/* Import from a web link (AI reads the recipe page) */}
+          {!initialRecipe && (
+            <form
+              data-testid="recipe-import"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleImportFromLink();
+              }}
+              className="rounded-2xl bg-surface-sub/60 border border-border p-3 space-y-2"
+            >
+              <label htmlFor="recipe-import-url" className="flex items-center gap-1.5 font-semibold text-foreground">
+                <Link2 className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                {tr('Import from a link or text')}
+              </label>
+              <div className="flex gap-2">
+                <textarea
+                  id="recipe-import-url"
+                  rows={importUrl.includes('\n') ? 4 : 1}
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  placeholder={tr('Link or ingredients')}
+                  value={importUrl}
+                  onChange={(e) => setImportUrl(e.target.value)}
+                  disabled={isImporting}
+                  data-no-translate
+                  className="flex-1 min-w-0 bg-card rounded-xl px-3 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground border border-border focus:outline-hidden focus:ring-2 focus:ring-ring resize-none"
+                />
+                <button
+                  type="submit"
+                  disabled={isImporting || !importUrl.trim()}
+                  className="tactile-press shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary text-primary-foreground font-semibold disabled:opacity-50"
+                >
+                  {isImporting && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                  {isImporting ? tr('Reading…') : tr('Import')}
+                </button>
+              </div>
+              {importError ? (
+                <p className="text-[11px] text-[var(--neutral-over)]" role="alert">{importError}</p>
+              ) : importNote ? (
+                <p className="text-[11px] text-foreground" data-testid="recipe-import-note">{importNote}</p>
+              ) : (
+                <p className="text-[11px] text-muted-foreground">
+                  {tr('Paste a recipe link, or the ingredient list if a site does not open. The AI works out the nutrition.')}
+                </p>
+              )}
+            </form>
+          )}
+          {sourceUrl && (
+            <a
+              href={sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="recipe-source-link"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary"
+            >
+              <ExternalLink className="w-3 h-3" aria-hidden="true" />
+              {tr('Original recipe')}
+            </a>
+          )}
+
           {/* Recipe Name & Servings */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2 space-y-1">

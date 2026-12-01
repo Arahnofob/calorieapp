@@ -166,6 +166,16 @@ export const AiMealScanResponseSchema = z.preprocess(
   })
 );
 
+/** A recipe read from a web page: title, servings and its ingredients with nutrition. */
+export const AiRecipeImportSchema = z.object({
+  title: optionalTrimmedString,
+  servings: z.preprocess((v) => {
+    const n = typeof v === 'string' ? parseFloat(v) : v;
+    return typeof n === 'number' && Number.isFinite(n) && n >= 1 ? Math.round(n) : undefined;
+  }, z.number().int().min(1).max(100).optional()),
+  items: z.array(AiMealItemSchema),
+});
+
 export const AiMealIdeaSchema = z.object({
   title: z.string().trim().min(1),
   prepMinutes: optionalNonNegativeNumber,

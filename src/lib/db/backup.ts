@@ -120,6 +120,7 @@ export const CustomRecipeSchema = z.object({
   micronutrientsPerBasis: MicronutrientsSchema,
   defaultServings: z.number(),
   createdAt: z.number(),
+  sourceUrl: z.string().url().max(2048).optional(),
 });
 
 export const MealSlotConfigSchema = z.object({

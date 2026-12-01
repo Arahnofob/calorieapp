@@ -139,6 +139,8 @@ export interface ComputedRecipeNutrition {
 export interface SaveCustomRecipeInput extends ComputeRecipeNutritionInput {
   id?: string;
   name: string;
+  /** Web page the recipe came from (kept when editing). */
+  sourceUrl?: string;
 }
 
 /**
@@ -228,6 +230,7 @@ export async function saveCustomRecipe(input: SaveCustomRecipeInput): Promise<Cu
     micronutrientsPerBasis: computed.micronutrientsPerBasis,
     defaultServings,
     createdAt: Date.now(),
+    ...(input.sourceUrl ? { sourceUrl: input.sourceUrl } : {}),
   };
 
   await db.customRecipes.put(recipe);

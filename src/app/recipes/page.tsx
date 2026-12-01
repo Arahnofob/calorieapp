@@ -33,6 +33,7 @@ import {
   Pin,
   Barcode,
   Package,
+  ExternalLink,
 } from 'lucide-react';
 
 type LibraryTab = 'recipes' | 'custom-foods';
@@ -612,6 +613,18 @@ export default function RecipesPage() {
                             : `${recipe.totalGrams}g total`}
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
+                          {recipe.sourceUrl && (
+                            <a
+                              href={recipe.sourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Original recipe: ${recipe.name}`}
+                              title="Original recipe"
+                              className="touch-target w-8 h-8 rounded-full bg-surface-sub flex items-center justify-center text-muted-foreground hover:text-foreground"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                            </a>
+                          )}
                           {feedback && (
                             <span className="animate-check-pop text-[11px] text-[var(--macro-carbs)] flex items-center gap-1 font-semibold">
                               <Check className="w-3.5 h-3.5" aria-hidden="true" />

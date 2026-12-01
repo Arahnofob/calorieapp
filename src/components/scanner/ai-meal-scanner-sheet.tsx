@@ -23,6 +23,7 @@ import { useLoggerStore, getTodayIsoDate, AiDraftItem } from '@/stores/logger-st
 import { db, generateId } from '@/lib/db/opencalory-db';
 import { scaleNutrition } from '@/lib/nutrition/scaling';
 import { RDA_MICRONUTRIENT_METADATA } from '@/lib/nutrition/daily-summary';
+import { aiItemsToRecipeIngredients } from '@/lib/recipes/ai-ingredients';
 import { combineIntoOneMeal, defaultOneMealName } from '@/lib/meals/combine';
 import { compressImageToJpeg } from '@/lib/media/image-compress';
 import { loadStaples } from '@/lib/foods/staples-search';
@@ -950,34 +951,7 @@ export function AiMealScannerSheet({
   const handleSaveAsRecipe = () => {
     if (!aiDraft || aiDraft.items.length === 0) return;
 
-    const ingredients: CustomRecipeIngredient[] = aiDraft.items.map((item) => {
-      const safeGrams =
-        typeof item.grams === 'number' && Number.isFinite(item.grams) && item.grams > 0
-          ? item.grams
-          : 100;
-      const scaled = scaleNutrition(
-        item.per100g,
-        item.microsPer100g ?? {},
-        'per100g',
-        safeGrams
-      );
-
-      return {
-        foodId: item.verifiedFoodId || item.id,
-        name: item.name,
-        amount: safeGrams,
-        unit: 'g',
-        gramWeight: safeGrams,
-        gramsPerUnit: 1,
-        baseBasis: 'per100g',
-        baseNutrients: { ...item.per100g },
-        baseMicros: { ...(item.microsPer100g ?? {}) },
-        nutritionSnapshot: {
-          ...scaled.macros,
-          micros: scaled.micros,
-        },
-      };
-    });
+    const ingredients: CustomRecipeIngredient[] = aiItemsToRecipeIngredients(aiDraft.items, generateId);
 
     setRecipeSeedIngredients(ingredients);
     setIsRecipeBuilderOpen(true);

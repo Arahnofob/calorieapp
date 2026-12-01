@@ -87,6 +87,21 @@ module.exports = async function part2({ browser, page, errA }) {
     await nav('Today');
     await page.getByText('Borscht').first().waitFor({ timeout: 5000 });
   });
+  await check(A, 'import a recipe from a web link (AI) and keep the link', page, async () => {
+    await nav('Recipes');
+    await page.getByRole('button', { name: /New Recipe/ }).first().click();
+    await page.locator('#recipe-import-url').fill('https://recipes.example.com/holubtsi');
+    await page.getByTestId('recipe-import').getByRole('button', { name: /^Import$/ }).click();
+    await page.getByTestId('recipe-import-note').waitFor({ timeout: 8000 });
+    const dlg = await text(page.locator('[role=dialog]').last());
+    assert(/Cabbage leaves/.test(dlg) && /Ground pork/.test(dlg), 'ingredients not added');
+    assert((await page.locator('#recipe-title').inputValue()) === 'Holubtsi', 'title not filled');
+    assert((await page.locator('#recipe-servings').inputValue()) === '4', 'servings not filled');
+    await page.getByRole('button', { name: /^Save Recipe$/ }).click();
+    await page.waitForTimeout(800);
+    const link = page.getByRole('link', { name: 'Original recipe: Holubtsi' });
+    assert((await link.getAttribute('href')) === 'https://recipes.example.com/holubtsi', 'source link missing');
+  });
   await check(A, 'create a custom food and find it in search', page, async () => {
     await nav('Recipes');
     await page.getByRole('tab', { name: /^Custom Foods/ }).click();

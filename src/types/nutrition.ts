@@ -122,6 +122,8 @@ export interface CustomRecipe {
   micronutrientsPerBasis: Micronutrients;
   defaultServings: number;
   createdAt: number;
+  /** Web page the recipe was imported from. */
+  sourceUrl?: string;
 }
 
 export interface WeightLogEntry {

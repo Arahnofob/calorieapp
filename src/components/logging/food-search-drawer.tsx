@@ -291,8 +291,9 @@ function FoodSearchContent({
       const items = Array.isArray(data?.items) ? data.items : [];
       onlineQueryCache.set(normKey, items);
       setOnlineResults(items);
-      if (data?.partialError) {
-        setOnlineError(data.partialError);
+      // One database failing while others answered is not worth a warning.
+      if (data?.partialError && items.length === 0) {
+        setOnlineError('Online search unavailable. Showing local & cached matches.');
       }
       setIsOnlineLoading(false);
     } catch {

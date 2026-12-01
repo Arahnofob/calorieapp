@@ -378,22 +378,34 @@ async function searchOffLive(
 async function searchUsdaLive(query: string, signal?: AbortSignal): Promise<FoodItem[]> {
   const apiKey = process.env.USDA_API_KEY?.trim() || 'DEMO_KEY';
   const targetUrl = new URL('https://api.nal.usda.gov/fdc/v1/foods/search');
-  targetUrl.searchParams.set('query', query);
-  targetUrl.searchParams.set('pageSize', '15');
-  targetUrl.searchParams.set('dataType', 'Foundation,SR Legacy,Survey (FNDDS),Branded');
   targetUrl.searchParams.set('api_key', apiKey);
 
+  // JSON body (documented POST form): avoids query-string encoding problems
+  // with data types like "Survey (FNDDS)".
   const res = await fetchWithTimeout(
     targetUrl.toString(),
     {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query,
+        pageSize: 15,
+        dataType: ['Foundation', 'SR Legacy', 'Survey (FNDDS)', 'Branded'],
+      }),
     },
     signal
   );
 
   if (!res.ok) {
-    throw new Error(`USDA returned ${res.status}`);
+    // Include USDA's own reason (e.g. OVER_RATE_LIMIT, API_KEY_INVALID); never the key.
+    let reason = '';
+    try {
+      const body = (await res.json()) as { error?: { code?: string; message?: string } };
+      reason = body?.error?.code || body?.error?.message || '';
+    } catch {
+      // Not JSON (e.g. an HTML error page).
+    }
+    throw new Error(`USDA returned ${res.status}${reason ? ` (${reason})` : ''}${apiKey === 'DEMO_KEY' ? ' [demo key]' : ''}`);
   }
 
   const data = (await res.json()) as { foods?: UsdaFoodPayload[] };

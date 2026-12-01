@@ -195,6 +195,8 @@ export interface CallVisionOptions {
   temperature?: number;
   maxTokens?: number;
   signal?: AbortSignal;
+  /** Reply shape for Claude's structured outputs (ignored by other providers). */
+  jsonSchema?: Record<string, unknown>;
 }
 
 export interface VisionCompletionResult {
@@ -608,6 +610,7 @@ export async function callVisionChatCompletionWithMeta(
         maxTokens: options?.maxTokens,
         timeoutMs: options?.timeoutMs,
         signal: options?.signal,
+        jsonSchema: options?.jsonSchema,
       });
       return { content: result.content, model: result.model, keyIndex: 0 };
     } catch (err: unknown) {

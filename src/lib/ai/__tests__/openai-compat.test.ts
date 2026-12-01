@@ -6,6 +6,13 @@ import {
   AiMealScanResponseSchema,
   AiLabelOcrResponseSchema,
   parseAiJsonResponse,
+  AI_UNREADABLE_MESSAGE,
+  LABEL_OCR_JSON_SCHEMA,
+  MEAL_IDEAS_JSON_SCHEMA,
+  MEAL_ITEMS_JSON_SCHEMA,
+  MEAL_SCAN_JSON_SCHEMA,
+  RECIPE_IMPORT_JSON_SCHEMA,
+  microListsToObjects,
 } from '../schemas';
 import {
   getServerAiConfig,
@@ -1438,5 +1445,45 @@ describe('Task 9: AiHealthStatusCard Component', () => {
     await waitFor(() => {
       expect(screen.getByText(/gpt-4o/i)).toBeInTheDocument();
     });
+  });
+});
+
+
+describe('AI reply schemas (structured outputs)', () => {
+  // Structured outputs need every object closed and every listed field required.
+  function checkStrict(node: unknown, path: string): void {
+    if (!node || typeof node !== 'object') return;
+    const n = node as Record<string, unknown>;
+    if (n.type === 'object') {
+      expect(n.additionalProperties, path).toBe(false);
+      expect([...(n.required as string[])].sort(), path).toEqual(Object.keys(n.properties as object).sort());
+    }
+    for (const [k, v] of Object.entries(n)) checkStrict(v, `${path}.${k}`);
+  }
+
+  it('are strict: closed objects, all fields required, no number limits', () => {
+    for (const [name, schema] of Object.entries({ MEAL_SCAN_JSON_SCHEMA, MEAL_ITEMS_JSON_SCHEMA, RECIPE_IMPORT_JSON_SCHEMA, MEAL_IDEAS_JSON_SCHEMA, LABEL_OCR_JSON_SCHEMA })) {
+      checkStrict(schema, name);
+      expect(JSON.stringify(schema), name).not.toMatch(/"(minimum|maximum|minItems|maxItems|multipleOf)"/);
+    }
+  });
+
+  it('turns micros lists and label extras back into the app\'s fields', () => {
+    const scan = parseAiJsonResponse(
+      JSON.stringify({ mealName: 'Rice and chicken', items: [{ name: 'Rice', grams: 280, per100g: { calories: 130, protein: 2.7, carbs: 28, fat: 0.3, fiber: 0.4 }, micros: [{ nutrient: 'sodiumMg', per100g: 1 }, { nutrient: 'ironMg', per100g: 0 }] }] }),
+      AiMealScanResponseSchema
+    );
+    expect(scan.items[0].microsPer100g).toEqual({ sodiumMg: 1 });
+    expect(microListsToObjects({ name: 'x', extras: [{ field: 'fiber', value: 2 }] })).toEqual({ name: 'x', fiber: 2 });
+    const label = parseAiJsonResponse(
+      JSON.stringify({ name: '', brand: 'Kraft', servingSize: 30, servingUnit: 'g', calories: 150, protein: 5, carbs: 25, fat: 3, extras: [{ field: 'sodiumMg', value: 140 }] }),
+      AiLabelOcrResponseSchema
+    );
+    expect(label).toMatchObject({ brand: 'Kraft', sodiumMg: 140 });
+    expect(label.name).toBeUndefined();
+  });
+
+  it('gives a plain message instead of a JSON error when an answer is broken', () => {
+    expect(() => parseAiJsonResponse('{"items":[{"name":"Rice" "grams":280}]}', AiMealScanResponseSchema)).toThrow(AI_UNREADABLE_MESSAGE);
   });
 });

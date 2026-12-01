@@ -1,7 +1,7 @@
 import { aiLanguageInstruction } from '@/lib/ai/language';
 import { NextResponse } from 'next/server';
 import { getServerAiConfig, callVisionChatCompletion, AiServiceError } from '@/lib/ai/openai-compat';
-import { parseAiJsonResponse, AiMealScanResponseSchema } from '@/lib/ai/schemas';
+import { parseAiJsonResponse, AiMealScanResponseSchema, MEAL_SCAN_JSON_SCHEMA, MEAL_ITEM_JSON_EXAMPLE } from '@/lib/ai/schemas';
 import { enrichMealItemsWithStaples } from '@/lib/foods/staples-search';
 import { NO_STORE_HEADERS, requireSyncAuth } from '@/lib/auth/sync-auth';
 
@@ -93,12 +93,12 @@ export async function POST(request: Request) {
         ? `USER-PROVIDED MEAL DESCRIPTION (ground truth): "${trimmedContext}". Use this with the image for exact cuts, brands, hidden oils/sauces, prep methods, and stated weights.`
         : `USER-PROVIDED MEAL DESCRIPTION (ground truth): "${trimmedContext}". Estimate realistic portion weights in grams when not explicitly stated, and honor exact cuts, brands, hidden oils/sauces, prep methods, and stated weights.`
       : '',
-    'Per component you MUST provide: name, grams (>0), per100g (calories, protein, carbs, fat, fiber in g), and microsPer100g (estimated per 100g for all applicable keys: sodiumMg, potassiumMg, calciumMg, ironMg, magnesiumMg, zincMg, vitaminAMcg, vitaminCMg, vitaminDMcg, vitaminB6Mg, vitaminB12Mcg, folateMcg, sugarG, addedSugarG, saturatedFatG, cholesterolMg, caffeineMg, alcoholG).',
-    'ALWAYS include a populated microsPer100g object on every item with realistic non-zero estimates for its vitamins, minerals, and extended nutrients (sugarG, addedSugarG, saturatedFatG, cholesterolMg, caffeineMg, alcoholG); only omit individual keys whose value is 0.',
+    'Per component you MUST provide: name, grams (>0), per100g (calories, protein, carbs, fat, fiber in g), and micros: a list of {nutrient, per100g} estimates per 100 g for every applicable nutrient (sodiumMg, potassiumMg, calciumMg, ironMg, magnesiumMg, zincMg, vitaminAMcg, vitaminCMg, vitaminDMcg, vitaminB6Mg, vitaminB12Mcg, folateMcg, sugarG, addedSugarG, saturatedFatG, cholesterolMg, caffeineMg, alcoholG).',
+    'ALWAYS fill micros with realistic non-zero estimates for the item\'s vitamins, minerals and extended nutrients (sugarG, addedSugarG, saturatedFatG, cholesterolMg, caffeineMg, alcoholG); leave out nutrients whose value is 0.',
     'Also give "mealName": a short everyday name for the whole dish (2-5 words), in the same language as the item names.',
-    'Return ONLY a compact JSON object with "mealName" and a top-level "items" array (NOT a bare array) matching this schema:',
+    'Return a JSON object with "mealName" and "items", like this example:',
     aiLanguageInstruction(language),
-    '{"mealName":"Chicken with rice","items":[{"name":"Chicken Breast, Grilled","grams":150,"per100g":{"calories":165,"protein":31,"carbs":0,"fat":3.6,"fiber":0},"microsPer100g":{"sodiumMg":74,"potassiumMg":256,"calciumMg":15,"ironMg":1,"magnesiumMg":29,"zincMg":1,"vitaminB6Mg":0.6,"vitaminB12Mcg":0.3,"folateMcg":4,"saturatedFatG":1,"cholesterolMg":85}}]}',
+    `{"mealName":"Chicken with rice","items":[${MEAL_ITEM_JSON_EXAMPLE}]}`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -123,7 +123,8 @@ export async function POST(request: Request) {
       ],
       {
         temperature: 0,
-        maxTokens: 3200,
+        maxTokens: 6000,
+        jsonSchema: MEAL_SCAN_JSON_SCHEMA,
         timeoutMs: extras.length > 0 ? 38000 : 25000,
         signal: request.signal,
       }

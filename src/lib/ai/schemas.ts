@@ -263,18 +263,166 @@ export function parseAiJsonResponse<T>(rawText: string, schema: z.ZodType<T>): T
   try {
     parsed = JSON.parse(text);
   } catch (err) {
-    throw new Error(
-      `Failed to parse AI response as JSON: ${err instanceof Error ? err.message : String(err)}`
-    );
+    console.error('AI response was not valid JSON:', err instanceof Error ? err.message : err);
+    throw new Error(AI_UNREADABLE_MESSAGE);
   }
 
-  const result = schema.safeParse(parsed);
+  const result = schema.safeParse(microListsToObjects(parsed));
   if (!result.success) {
     const issues = result.error.issues
       .map((i) => `${i.path.join('.') || 'root'}: ${i.message}`)
       .join(', ');
-    throw new Error(`AI response failed schema validation: ${issues}`);
+    console.error('AI response failed schema validation:', issues);
+    throw new Error(AI_UNREADABLE_MESSAGE);
   }
 
   return result.data;
+}
+
+
+/** Shown when an AI answer can't be used (instead of a technical parse error). */
+export const AI_UNREADABLE_MESSAGE = 'The AI answer came back incomplete. Please try again.';
+
+/**
+ * Structured-output schemas sent to Claude: the reply is then guaranteed to be
+ * valid JSON of this shape. Vitamins and minerals come as a list of
+ * {nutrient, per100g} pairs (only the ones the food has), which keeps the
+ * schema free of optional fields; microListsToObjects turns them back into
+ * the microsPer100g objects the app uses.
+ */
+const NUMBER = { type: 'number' } as const;
+
+const MEAL_ITEM_JSON_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['name', 'grams', 'per100g', 'micros'],
+  properties: {
+    name: { type: 'string' },
+    grams: NUMBER,
+    per100g: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['calories', 'protein', 'carbs', 'fat', 'fiber'],
+      properties: { calories: NUMBER, protein: NUMBER, carbs: NUMBER, fat: NUMBER, fiber: NUMBER },
+    },
+    micros: {
+      type: 'array',
+      description: 'Vitamins, minerals and extended nutrients per 100 g; leave out zeros.',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['nutrient', 'per100g'],
+        properties: {
+          nutrient: { type: 'string', enum: [...MICRONUTRIENT_KEYS] },
+          per100g: NUMBER,
+        },
+      },
+    },
+  },
+} as const;
+
+const ITEMS_ARRAY = { type: 'array', items: MEAL_ITEM_JSON_SCHEMA } as const;
+
+export const MEAL_SCAN_JSON_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['mealName', 'items'],
+  properties: { mealName: { type: 'string' }, items: ITEMS_ARRAY },
+};
+
+export const MEAL_ITEMS_JSON_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['items'],
+  properties: { items: ITEMS_ARRAY },
+};
+
+export const RECIPE_IMPORT_JSON_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['title', 'servings', 'items'],
+  properties: { title: { type: 'string' }, servings: { type: 'integer' }, items: ITEMS_ARRAY },
+};
+
+export const MEAL_IDEAS_JSON_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['ideas'],
+  properties: {
+    ideas: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['title', 'prepMinutes', 'summary', 'items'],
+        properties: { title: { type: 'string' }, prepMinutes: { type: 'integer' }, summary: { type: 'string' }, items: ITEMS_ARRAY },
+      },
+    },
+  },
+};
+
+const LABEL_EXTRA_FIELDS = [
+  'servingWeightGrams', 'fiber', 'sodiumMg', 'potassiumMg', 'calciumMg', 'ironMg', 'vitaminCMg',
+  'sugarG', 'addedSugarG', 'saturatedFatG', 'cholesterolMg', 'caffeineMg', 'alcoholG',
+] as const;
+
+/** Nutrition label: the always-present facts, plus the optional ones the label shows as a {field, value} list. */
+export const LABEL_OCR_JSON_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['name', 'brand', 'servingSize', 'servingUnit', 'calories', 'protein', 'carbs', 'fat', 'extras'],
+  properties: {
+    name: { type: 'string' },
+    brand: { type: 'string' },
+    servingSize: NUMBER,
+    servingUnit: { type: 'string', enum: ['g', 'ml', 'serving'] },
+    calories: NUMBER,
+    protein: NUMBER,
+    carbs: NUMBER,
+    fat: NUMBER,
+    extras: {
+      type: 'array',
+      description: 'Other values printed on the label, per serving; leave out what is not shown.',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['field', 'value'],
+        properties: { field: { type: 'string', enum: [...LABEL_EXTRA_FIELDS] }, value: NUMBER },
+      },
+    },
+  },
+};
+
+/** The JSON example the prompts show, matching the schemas above. */
+export const MEAL_ITEM_JSON_EXAMPLE =
+  '{"name":"Chicken Breast, Grilled","grams":150,"per100g":{"calories":165,"protein":31,"carbs":0,"fat":3.6,"fiber":0},"micros":[{"nutrient":"sodiumMg","per100g":74},{"nutrient":"potassiumMg","per100g":256},{"nutrient":"saturatedFatG","per100g":1},{"nutrient":"cholesterolMg","per100g":85}]}';
+
+/** Converts items' "micros" pair lists into microsPer100g objects (other shapes pass through). */
+export function microListsToObjects(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(microListsToObjects);
+  if (!value || typeof value !== 'object') return value;
+  const obj = { ...(value as Record<string, unknown>) };
+  // Label extras: [{field, value}] -> flat fields.
+  if (Array.isArray(obj.extras)) {
+    for (const pair of obj.extras as Array<Record<string, unknown>>) {
+      if (pair && typeof pair.field === 'string' && typeof pair.value === 'number' && !(pair.field in obj)) {
+        obj[pair.field] = pair.value;
+      }
+    }
+    delete obj.extras;
+  }
+  if (Array.isArray(obj.micros)) {
+    const micros: Record<string, number> = { ...((obj.microsPer100g as Record<string, number>) ?? {}) };
+    for (const pair of obj.micros as Array<Record<string, unknown>>) {
+      if (pair && typeof pair.nutrient === 'string' && typeof pair.per100g === 'number' && pair.per100g > 0) {
+        micros[pair.nutrient] = pair.per100g;
+      }
+    }
+    obj.microsPer100g = micros;
+    delete obj.micros;
+  }
+  for (const key of Object.keys(obj)) {
+    if (Array.isArray(obj[key]) || (obj[key] && typeof obj[key] === 'object')) obj[key] = microListsToObjects(obj[key]);
+  }
+  return obj;
 }

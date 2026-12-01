@@ -367,6 +367,7 @@ export const UK_DICTIONARY: Record<string, string> = {
   'Search foods to add as ingredient...': 'Знайдіть продукт для рецепта...',
   'Ingredient name (e.g. Olive Oil)': 'Назва інгредієнта (напр. олія)',
   'Ingredient name': 'Назва інгредієнта',
+  'The AI answer came back incomplete. Please try again.': 'Відповідь ШІ прийшла неповною. Спробуйте ще раз.',
   'Import from a link or text': 'Імпорт за посиланням або текстом',
   'Link or ingredients': 'Посилання або інгредієнти',
   'Paste a recipe link, or the ingredient list if a site does not open. The AI works out the nutrition.': 'Вставте посилання на рецепт або список інгредієнтів, якщо сайт не відкривається. ШІ порахує поживну цінність.',

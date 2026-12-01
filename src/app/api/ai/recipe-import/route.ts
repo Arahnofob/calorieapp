@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { aiLanguageInstruction } from '@/lib/ai/language';
 import { AiServiceError, callVisionChatCompletion, getServerAiConfig } from '@/lib/ai/openai-compat';
-import { AiRecipeImportSchema, parseAiJsonResponse } from '@/lib/ai/schemas';
+import { AiRecipeImportSchema, MEAL_ITEM_JSON_EXAMPLE, RECIPE_IMPORT_JSON_SCHEMA, parseAiJsonResponse } from '@/lib/ai/schemas';
 import { NO_STORE_HEADERS, requireSyncAuth } from '@/lib/auth/sync-auth';
 import { enrichMealItemsWithStaples } from '@/lib/foods/staples-search';
 import { extractJsonLdRecipe, pageText } from '@/lib/recipes/extract-recipe';
@@ -10,7 +10,7 @@ import { fetchPublicPage, PageFetchError } from '@/lib/recipes/fetch-page';
 export const maxDuration = 60;
 
 const ITEM_RULES = [
-  'Per ingredient give: name (short and clear), grams (the amount used in the WHOLE recipe, > 0), per100g (calories, protein, carbs, fat, fiber) and microsPer100g (sodiumMg, potassiumMg, calciumMg, ironMg, magnesiumMg, zincMg, vitaminAMcg, vitaminCMg, vitaminDMcg, vitaminB6Mg, vitaminB12Mcg, folateMcg, sugarG, addedSugarG, saturatedFatG, cholesterolMg; omit zeros).',
+  'Per ingredient give: name (short and clear), grams (the amount used in the WHOLE recipe, > 0), per100g (calories, protein, carbs, fat, fiber) and micros: a list of {nutrient, per100g} estimates for the nutrients it has (sodiumMg, potassiumMg, calciumMg, ironMg, magnesiumMg, zincMg, vitaminAMcg, vitaminCMg, vitaminDMcg, vitaminB6Mg, vitaminB12Mcg, folateMcg, sugarG, addedSugarG, saturatedFatG, cholesterolMg; leave out zeros).',
   'Convert cups, spoons, pieces, cans, cloves, slices and "a pinch" into realistic grams. For "to taste" or optional garnish use a small realistic amount. Use raw/uncooked values unless the line says cooked.',
   'Keep the original order. One item per ingredient line; do not merge lines. Leave out plain water only.',
 ].join('\n');
@@ -69,38 +69,38 @@ export async function POST(request: Request) {
         ITEM_RULES,
         aiLanguageInstruction(language),
         'Keep "title" as the original recipe title.',
-        'Return ONLY compact JSON: {"title":"...","servings":4,"items":[{"name":"Flour","grams":250,"per100g":{"calories":364,"protein":10,"carbs":76,"fat":1,"fiber":2.7},"microsPer100g":{"sodiumMg":2}}]}',
+        `Return a JSON object like this example: {"title":"Chicken soup","servings":4,"items":[${MEAL_ITEM_JSON_EXAMPLE}]}`,
       ]
     : pasted
     ? [
         'Output JSON immediately without extended thinking.',
         'The user pasted a recipe (or just its ingredient list). Turn its ingredients into nutrition items.',
-        'If there are no ingredients in it, return {"items":[]}.',
+        'If there are no ingredients in it, return an empty "items" list (title "", servings 1).',
         'Recipe text:',
         pasted,
         ITEM_RULES,
         aiLanguageInstruction(language),
-        'Return ONLY compact JSON: {"title":"...","servings":4,"items":[{"name":"Flour","grams":250,"per100g":{"calories":364,"protein":10,"carbs":76,"fat":1,"fiber":2.7},"microsPer100g":{"sodiumMg":2}}]}',
+        `Return a JSON object like this example: {"title":"Chicken soup","servings":4,"items":[${MEAL_ITEM_JSON_EXAMPLE}]}`,
       ]
     : (() => {
         const page = pageText(html);
         return [
           'Output JSON immediately without extended thinking.',
           'Find the recipe on this web page and turn its ingredient list into nutrition items.',
-          'If the page has no recipe with an ingredient list, return {"items":[]}.',
+          'If the page has no recipe with an ingredient list, return an empty "items" list (title "", servings 1).',
           `Page title: ${page.title}`,
           'Page text:',
           page.text,
           ITEM_RULES,
           aiLanguageInstruction(language),
-          'Return ONLY compact JSON: {"title":"...","servings":4,"items":[{"name":"Flour","grams":250,"per100g":{"calories":364,"protein":10,"carbs":76,"fat":1,"fiber":2.7},"microsPer100g":{"sodiumMg":2}}]}',
+          `Return a JSON object like this example: {"title":"Chicken soup","servings":4,"items":[${MEAL_ITEM_JSON_EXAMPLE}]}`,
         ];
       })();
 
   try {
     const raw = await callVisionChatCompletion(
       [{ role: 'user', content: prompt.filter(Boolean).join('\n') }],
-      { temperature: 0, maxTokens: 7000, timeoutMs: 45000, signal: request.signal }
+      { temperature: 0, maxTokens: 9000, timeoutMs: 45000, signal: request.signal, jsonSchema: RECIPE_IMPORT_JSON_SCHEMA }
     );
     const parsed = parseAiJsonResponse(raw, AiRecipeImportSchema);
     if (parsed.items.length === 0) {

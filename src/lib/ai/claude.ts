@@ -153,6 +153,12 @@ export interface ClaudeCallOptions {
   maxTokens?: number;
   timeoutMs?: number;
   signal?: AbortSignal;
+  /**
+   * JSON schema for the reply (structured outputs): Claude's answer is then
+   * guaranteed to be valid JSON of this shape, instead of free text that has
+   * to be parsed and can occasionally be malformed.
+   */
+  jsonSchema?: Record<string, unknown>;
 }
 
 let cachedClient: { cacheKey: string; client: Anthropic } | null = null;
@@ -245,13 +251,15 @@ export async function callClaude(
   const request = toClaudeRequest(messages);
   const client = getClient(config.apiKey, config.workspaceId);
 
-  let response: Anthropic.Message;
-  try {
-    response = await client.messages.create(
+  const send = (jsonSchema: Record<string, unknown> | undefined) =>
+    client.messages.create(
       {
         model: config.model,
         max_tokens: Math.max(options.maxTokens ?? 0, MIN_MAX_TOKENS),
-        output_config: { effort: config.effort },
+        output_config: {
+          effort: config.effort,
+          ...(jsonSchema ? { format: { type: 'json_schema' as const, schema: jsonSchema } } : {}),
+        },
         ...(request.system ? { system: request.system } : {}),
         messages: request.messages,
       },
@@ -260,6 +268,21 @@ export async function callClaude(
         signal: options.signal,
       }
     );
+
+  let response: Anthropic.Message;
+  try {
+    try {
+      response = await send(options.jsonSchema);
+    } catch (err: unknown) {
+      // Safety net: if the model or account refuses the reply schema, ask once
+      // more the old way (free JSON, still validated by the app).
+      if (options.jsonSchema && err instanceof Anthropic.BadRequestError && /schema|output_config|format/i.test(err.message)) {
+        console.error('Claude refused the reply schema; retrying without it:', err.message);
+        response = await send(undefined);
+      } else {
+        throw err;
+      }
+    }
   } catch (err: unknown) {
     throw toRequestError(err);
   }

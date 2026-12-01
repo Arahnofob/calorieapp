@@ -213,3 +213,40 @@ describe('Claude provider', () => {
     expect(JSON.stringify(data)).not.toContain('sk-ant-test-key');
   });
 });
+
+describe('structured outputs (reply schema)', () => {
+  beforeEach(() => {
+    process.env.ANTHROPIC_API_KEY = 'sk-ant-test';
+    resetClaudeClientForTests();
+    clearAiRuntimeCaches();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete process.env.ANTHROPIC_API_KEY;
+  });
+
+  it('sends the schema as output_config.format', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(claudeReply('{"items":[]}'));
+    const schema = { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'string' } } } };
+    await callClaude([{ role: 'user', content: 'x' }], { jsonSchema: schema });
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    expect(body.output_config.format).toEqual({ type: 'json_schema', schema });
+    expect(body.output_config.effort).toBeDefined();
+  });
+
+  it('retries once without the schema if Claude refuses it', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'output_config.format: schema is too complex' } }), {
+          status: 400,
+          headers: { 'content-type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(claudeReply('{"items":[]}'));
+    const result = await callClaude([{ role: 'user', content: 'x' }], { jsonSchema: { type: 'object' } });
+    expect(result.content).toBe('{"items":[]}');
+    const second = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+    expect(second.output_config.format).toBeUndefined();
+  });
+});

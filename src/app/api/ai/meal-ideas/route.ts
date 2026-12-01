@@ -5,11 +5,7 @@ import {
   callVisionChatCompletion,
   AiServiceError,
 } from '@/lib/ai/openai-compat';
-import {
-  parseAiJsonResponse,
-  AiMealIdeasResponseSchema,
-  type AiMealIdea,
-} from '@/lib/ai/schemas';
+import { parseAiJsonResponse, AiMealIdeasResponseSchema, type AiMealIdea, MEAL_IDEAS_JSON_SCHEMA, MEAL_ITEM_JSON_EXAMPLE } from '@/lib/ai/schemas';
 import { enrichMealItemsWithStaples } from '@/lib/foods/staples-search';
 import { NO_STORE_HEADERS, requireSyncAuth } from '@/lib/auth/sync-auth';
 
@@ -102,11 +98,11 @@ export async function POST(request: Request) {
       ? `USER PREFERENCE / PANTRY NOTES (honor closely): "${trimmedPreference}".`
       : 'Include a practical mix of high-protein home-cooked staples (Ukrainian and European dishes welcome) and quick whole-food meals using groceries easy to find in Canada.',
     'Decompose each meal idea into non-overlapping whole-food/ingredient components with realistic gram weights so the summed items closely fit the remaining macro budget.',
-    'For each idea provide: title (non-empty string), prepMinutes (number >= 0), summary (short 1-sentence description), and items[] where each item MUST have name, grams (>0), per100g (calories, protein, carbs, fat, fiber in g), and microsPer100g (sodiumMg, potassiumMg, calciumMg, ironMg, magnesiumMg, zincMg, vitaminAMcg, vitaminCMg, vitaminDMcg, vitaminB6Mg, vitaminB12Mcg, folateMcg, sugarG, addedSugarG, saturatedFatG, cholesterolMg, caffeineMg, alcoholG per 100g).',
-    'Always estimate non-zero vitamins, minerals, and extended nutrients (sugarG, addedSugarG, saturatedFatG, cholesterolMg, caffeineMg, alcoholG) in microsPer100g; only omit keys equal to 0.',
+    'For each idea provide: title (non-empty string), prepMinutes (number >= 0), summary (short 1-sentence description), and items[] where each item MUST have name, grams (>0), per100g (calories, protein, carbs, fat, fiber in g), and micros: a list of {nutrient, per100g} estimates per 100 g (sodiumMg, potassiumMg, calciumMg, ironMg, magnesiumMg, zincMg, vitaminAMcg, vitaminCMg, vitaminDMcg, vitaminB6Mg, vitaminB12Mcg, folateMcg, sugarG, addedSugarG, saturatedFatG, cholesterolMg, caffeineMg, alcoholG).',
+    'Always estimate non-zero vitamins, minerals and extended nutrients in micros; leave out nutrients equal to 0.',
     aiLanguageInstruction(language),
-    'Return ONLY compact JSON matching this schema:',
-    '{"ideas":[{"title":"Chicken & Buckwheat Bowl","prepMinutes":15,"summary":"High-protein chicken breast with buckwheat and cucumber salad.","items":[{"name":"Chicken Breast, Cooked","grams":180,"per100g":{"calories":165,"protein":31,"carbs":0,"fat":3.6,"fiber":0},"microsPer100g":{"sodiumMg":74,"potassiumMg":256,"ironMg":1,"vitaminB6Mg":0.6,"saturatedFatG":1,"cholesterolMg":85}}]}]}',
+    'Return a JSON object with "ideas", like this example:',
+    `{"ideas":[{"title":"Chicken & Buckwheat Bowl","prepMinutes":15,"summary":"High-protein chicken breast with buckwheat and cucumber salad.","items":[${MEAL_ITEM_JSON_EXAMPLE}]}]}`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -121,7 +117,8 @@ export async function POST(request: Request) {
       ],
       {
         temperature: 0.3,
-        maxTokens: 3000,
+        maxTokens: 10000,
+        jsonSchema: MEAL_IDEAS_JSON_SCHEMA,
         signal: request.signal,
       }
     );

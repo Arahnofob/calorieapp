@@ -1,7 +1,7 @@
 import { aiLanguageInstruction } from '@/lib/ai/language';
 import { NextResponse } from 'next/server';
 import { getServerAiConfig, callVisionChatCompletion, AiServiceError } from '@/lib/ai/openai-compat';
-import { parseAiJsonResponse, AiMealScanResponseSchema } from '@/lib/ai/schemas';
+import { parseAiJsonResponse, AiMealScanResponseSchema, MEAL_ITEMS_JSON_SCHEMA, MEAL_ITEM_JSON_EXAMPLE } from '@/lib/ai/schemas';
 import { enrichMealItemsWithStaples } from '@/lib/foods/staples-search';
 import { NO_STORE_HEADERS, requireSyncAuth } from '@/lib/auth/sync-auth';
 import type { Micronutrients } from '@/types/nutrition';
@@ -109,10 +109,10 @@ export async function POST(request: Request) {
       ? `The user attached ${photos.length} photo(s): nutrition labels, barcodes, packaging, or the meal itself. Read any nutrition facts and use those exact values per 100 g for the matching item (convert from per-serving using the serving size when needed), and use the product name from the package. Keep each item's grams unless the instruction or photo says otherwise. Do NOT add packaging as a separate item unless it is a food that was eaten.`
       : '',
     'Apply requested gram edits, additions, removals, or density updates across non-overlapping items (grams > 0).',
-    'Every item MUST include per100g (calories, protein, carbs, fat, fiber) and microsPer100g (estimated per 100g for applicable keys: sodiumMg, potassiumMg, calciumMg, ironMg, magnesiumMg, zincMg, vitaminAMcg, vitaminCMg, vitaminDMcg, vitaminB6Mg, vitaminB12Mcg, folateMcg, sugarG, addedSugarG, saturatedFatG, cholesterolMg, caffeineMg, alcoholG). Always estimate non-zero vitamins, minerals, and extended nutrients in microsPer100g for new or modified items; omit keys equal to 0.',
+    'Every item MUST include per100g (calories, protein, carbs, fat, fiber) and micros: a list of {nutrient, per100g} estimates per 100 g for applicable nutrients (sodiumMg, potassiumMg, calciumMg, ironMg, magnesiumMg, zincMg, vitaminAMcg, vitaminCMg, vitaminDMcg, vitaminB6Mg, vitaminB12Mcg, folateMcg, sugarG, addedSugarG, saturatedFatG, cholesterolMg, caffeineMg, alcoholG). Always estimate non-zero vitamins, minerals and extended nutrients for new or modified items; leave out nutrients equal to 0.',
     aiLanguageInstruction(language),
-    'Return ONLY compact JSON matching this schema:',
-    '{"items":[{"name":"Chicken Breast, Grilled","grams":150,"per100g":{"calories":165,"protein":31,"carbs":0,"fat":3.6,"fiber":0},"microsPer100g":{"sodiumMg":74,"potassiumMg":256,"ironMg":1,"vitaminB6Mg":0.6,"saturatedFatG":1,"cholesterolMg":85}}]}',
+    'Return a JSON object with "items", like this example:',
+    `{"items":[${MEAL_ITEM_JSON_EXAMPLE}]}`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -133,7 +133,8 @@ export async function POST(request: Request) {
       ],
       {
         temperature: 0,
-        maxTokens: 3200,
+        maxTokens: 6000,
+        jsonSchema: MEAL_ITEMS_JSON_SCHEMA,
         ...(photos.length > 0 ? { timeoutMs: 38000 } : {}),
         signal: request.signal,
       }

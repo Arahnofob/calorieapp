@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerAiConfig, callVisionChatCompletion, AiServiceError } from '@/lib/ai/openai-compat';
-import { parseAiJsonResponse, AiLabelOcrResponseSchema } from '@/lib/ai/schemas';
+import { parseAiJsonResponse, AiLabelOcrResponseSchema, LABEL_OCR_JSON_SCHEMA } from '@/lib/ai/schemas';
 import { NO_STORE_HEADERS, requireSyncAuth } from '@/lib/auth/sync-auth';
 
 export const maxDuration = 60;
@@ -46,9 +46,9 @@ export async function POST(request: Request) {
   const promptText = [
     'Output JSON immediately without extended thinking.',
     'Extract nutrition facts from this label image: optional name, optional brand, servingSize (>0), servingUnit ("g"|"ml"|"serving"), calories, protein, carbs, fat, and optional fiber, sodiumMg, potassiumMg, calciumMg, ironMg, vitaminCMg, sugarG, addedSugarG, saturatedFatG, cholesterolMg, caffeineMg, alcoholG per serving.',
-    'Omit optional fields if not visible on the label (do not use null). Use "g", "ml", or "serving" for servingUnit.',
-    'Return ONLY a compact JSON object (NOT an array):',
-    '{"name":"Product Name","brand":"Brand","servingSize":30,"servingUnit":"g","calories":150,"protein":5,"carbs":25,"fat":3,"fiber":2,"sodiumMg":140,"sugarG":8,"addedSugarG":6,"saturatedFatG":1,"cholesterolMg":15}',
+    'Use "" for name or brand when not visible. Put the optional values that ARE printed on the label in "extras" as {field, value}; leave out what is not shown. Use "g", "ml", or "serving" for servingUnit.',
+    'Return a JSON object like this example:',
+    '{"name":"Product Name","brand":"Brand","servingSize":30,"servingUnit":"g","calories":150,"protein":5,"carbs":25,"fat":3,"extras":[{"field":"fiber","value":2},{"field":"sodiumMg","value":140},{"field":"sugarG","value":8},{"field":"saturatedFatG","value":1}]}',
   ].join('\n');
 
   try {
@@ -69,8 +69,9 @@ export async function POST(request: Request) {
       ],
       {
         temperature: 0,
-        maxTokens: 1500,
+        maxTokens: 2000,
         signal: request.signal,
+        jsonSchema: LABEL_OCR_JSON_SCHEMA,
       }
     );
 

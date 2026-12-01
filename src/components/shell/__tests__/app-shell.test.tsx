@@ -196,7 +196,7 @@ describe('AppShell', () => {
     expect(nav).not.toHaveTextContent(/diary/i);
     expect(nav).toHaveTextContent(/progress/i);
     expect(nav).toHaveTextContent(/recipes/i);
-    expect(nav).not.toHaveTextContent(/settings/i);
+    expect(nav).toHaveTextContent(/settings/i);
 
     expect(screen.getByRole('link', { name: /progress/i })).toHaveAttribute('href', '/trends');
     expect(screen.getByRole('link', { name: /recipes/i })).toHaveAttribute('href', '/recipes');
@@ -350,8 +350,8 @@ describe('AppShell', () => {
     for (const page of pages) {
       mockUsePathname.mockReturnValue(page.path);
       const { unmount } = render(page.node);
-      const settingsLink = screen.getByRole('link', { name: /^settings$/i });
-      expect(settingsLink).toHaveAttribute('href', '/settings');
+      const settingsLinks = screen.getAllByRole('link', { name: /^settings$/i });
+      expect(settingsLinks.some((l) => l.getAttribute('href') === '/settings')).toBe(true);
 
       const searchStripBtn = screen.queryByRole('button', { name: /search for a food/i });
       if (page.hasSearchStrip) {

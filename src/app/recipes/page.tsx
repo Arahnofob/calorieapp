@@ -5,7 +5,6 @@ import { motion } from 'motion/react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, generateId } from '@/lib/db/opencalory-db';
 import { AppShell } from '@/components/shell/app-shell';
-import { SettingsHeaderLink } from '@/components/shell/settings-header-link';
 import { RecipeBuilderModal } from '@/components/recipes/recipe-builder-modal';
 import { RecipePortionPickerModal } from '@/components/recipes/recipe-portion-picker-modal';
 import { CustomFoodModal } from '@/components/recipes/custom-food-modal';
@@ -321,7 +320,6 @@ export default function RecipesPage() {
                 <span>Create Custom Food</span>
               </button>
             )}
-            <SettingsHeaderLink />
           </div>
         </header>
         </StaggerItem>

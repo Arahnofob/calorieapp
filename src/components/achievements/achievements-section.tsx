@@ -1,14 +1,26 @@
 'use client';
 
-import React from 'react';
-import { Trophy } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { ChevronDown, Trophy } from 'lucide-react';
 import { tr } from '@/lib/i18n';
 import { useAchievements } from './use-achievements';
 import { AchievementIcon } from './achievement-icon';
 
-/** Progress tab: every badge, earned ones in colour, locked ones with progress. */
-export function AchievementsSection() {
+/**
+ * Every badge, earned ones in colour, locked ones with progress. Shown folded
+ * in Settings (tap the header to open); opens by itself when linked to with
+ * #achievements, e.g. from the "new achievement" message.
+ */
+export function AchievementsSection({ collapsible = false }: { collapsible?: boolean }) {
   const achievements = useAchievements();
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const ready = achievements !== undefined && achievements !== null;
+  useEffect(() => {
+    if (ready && detailsRef.current && window.location.hash === '#achievements') {
+      detailsRef.current.open = true;
+      detailsRef.current.scrollIntoView({ block: 'start' });
+    }
+  }, [ready]);
   if (!achievements) return null;
   const earned = achievements.filter((a) => a.earned).length;
   // Earned first, then the closest to being earned.
@@ -16,8 +28,7 @@ export function AchievementsSection() {
     (a, b) => Number(b.earned) - Number(a.earned) || b.current / b.goal - a.current / a.goal
   );
 
-  return (
-    <section id="achievements" data-testid="achievements-section" className="bg-card border border-border rounded-2xl p-4 sm:p-5 space-y-4 scroll-mt-6">
+  const header = (
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="w-9 h-9 rounded-full bg-[var(--macro-fat)]/15 text-[var(--macro-fat)] flex items-center justify-center">
@@ -27,8 +38,13 @@ export function AchievementsSection() {
         </div>
         <span className="text-sm font-semibold text-muted-foreground tabular-nums" data-testid="achievements-count">
           {earned} / {achievements.length}
+          {collapsible && (
+            <ChevronDown className="inline-block ml-1.5 w-4 h-4 align-[-3px] transition-transform group-open:rotate-180" aria-hidden="true" />
+          )}
         </span>
       </div>
+  );
+  const list = (
       <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         {ordered.map((a) => (
           <li
@@ -61,6 +77,26 @@ export function AchievementsSection() {
           </li>
         ))}
       </ul>
+  );
+
+  if (collapsible) {
+    return (
+      <details
+        ref={detailsRef}
+        id="achievements"
+        data-testid="achievements-section"
+        className="group bg-card border border-border rounded-2xl p-4 sm:p-5 scroll-mt-6"
+      >
+        <summary className="cursor-pointer select-none list-none">{header}</summary>
+        <div className="mt-4">{list}</div>
+      </details>
+    );
+  }
+
+  return (
+    <section id="achievements" data-testid="achievements-section" className="bg-card border border-border rounded-2xl p-4 sm:p-5 space-y-4 scroll-mt-6">
+      {header}
+      {list}
     </section>
   );
 }

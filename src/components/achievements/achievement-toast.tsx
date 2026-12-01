@@ -83,7 +83,7 @@ export function AchievementToast() {
             className="pointer-events-auto w-full max-w-sm"
           >
             <Link
-              href="/trends#achievements"
+              href="/settings#achievements"
               data-testid="achievement-toast"
               onClick={() => setQueue((q) => q.slice(1))}
               className="flex items-center gap-3 rounded-2xl bg-card border border-border px-4 py-3"

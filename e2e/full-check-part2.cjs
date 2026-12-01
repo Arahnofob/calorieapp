@@ -125,10 +125,30 @@ module.exports = async function part2({ browser, page, errA }) {
     const t = await text(page.getByTestId('measurements-section'));
     assert(/88[.,]5/.test(t) && /101/.test(t), t);
   });
-  await check(A, 'achievements count earned badges', page, async () => {
+  await check(A, 'Progress is short: weight and measurements first, no heavy summary cards', page, async () => {
+    const body = await text(page.locator('main'));
+    assert(!/Weekly Calorie Bank|Macro Split|Density/i.test(body), 'heavy cards still there');
+    assert((await page.getByRole('button', { name: /^\+?\s*Weigh In$/ }).count()) === 0, 'duplicate Weigh In button');
+    await page.getByTestId('progress-weight').waitFor();
+    const details = page.getByTestId('nutrition-details');
+    assert(!(await details.evaluate((d) => d.open)), 'nutrition details should start folded');
+    await details.locator('summary').click();
+    assert(await details.evaluate((d) => d.open), 'nutrition details did not open');
+    await details.locator('summary').click();
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    assert(height < 2600, 'page still long: ' + height + 'px');
+    return height + 'px tall';
+  });
+  await check(A, 'achievements live in Settings (folded) and count earned badges', page, async () => {
+    await nav('Settings');
+    const section = page.getByTestId('achievements-section');
+    await section.waitFor();
+    await section.locator('summary').click();
+    await page.getByTestId('achievement-first_log').waitFor();
     const count = await text(page.getByTestId('achievements-count'));
     const earned = Number(count.split('/')[0]);
     assert(earned >= 5, 'earned ' + count);
+    await nav('Today');
     return count;
   });
 

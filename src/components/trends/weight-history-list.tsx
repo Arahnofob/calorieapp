@@ -77,7 +77,7 @@ export function WeightHistoryList({
               Weight History
             </h2>
             <p className="text-xs text-muted-foreground tabular-nums">
-              {sortedEntries.length} {sortedEntries.length === 1 ? 'weigh-in' : 'weigh-ins'} logged
+              {`${sortedEntries.length} ${sortedEntries.length === 1 ? 'weigh-in' : 'weigh-ins'} logged`}
             </p>
           </div>
         </div>

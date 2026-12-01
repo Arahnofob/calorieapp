@@ -135,24 +135,28 @@ describe('TrendsPage workspace & Weekly Check-In', () => {
     });
   });
 
-  it('renders /trends range controls, Weekly Calorie Bank, charts, and applies Weekly Check-In on Accept with Undo', async () => {
+  it('renders /trends range controls, weight first, details folded, and applies Weekly Check-In on Accept with Undo', async () => {
     await seedTrendsData(today);
 
     render(<TrendsPage />);
 
-    // Range controls: 7D | 14D | 30D | 90D
+    // Range controls: 7D | 30D | 90D
     expect(await screen.findByRole('button', { name: '7D' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '14D' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '14D' })).toBeNull();
     expect(screen.getByRole('button', { name: '30D' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '90D' })).toBeInTheDocument();
 
     // Quick Search Strip MUST NOT appear on /trends
     expect(screen.queryByTestId('quick-search-strip')).toBeNull();
 
-    // Summary telemetry cards
-    expect(await screen.findByText(/weekly calorie bank/i)).toBeInTheDocument();
-    expect(screen.getByText(/daily avg intake/i)).toBeInTheDocument();
-    expect(screen.getByText(/macro split/i)).toBeInTheDocument();
+    // The heavy summary cards are gone: weight comes first, the rest is folded away.
+    expect(screen.queryByText(/weekly calorie bank/i)).toBeNull();
+    expect(screen.queryByText(/macro split/i)).toBeNull();
+    expect(await screen.findByTestId('progress-weight')).toBeInTheDocument();
+    const details = screen.getByTestId('nutrition-details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    // No duplicate Weigh In or Settings buttons in the page header.
+    expect(screen.queryByRole('button', { name: /weigh in/i })).toBeNull();
 
     // Switch range to 7D and back to 30D
     fireEvent.click(screen.getByRole('button', { name: '7D' }));
@@ -241,17 +245,7 @@ describe('TrendsPage workspace & Weekly Check-In', () => {
       expect(await db.weightLogs.count()).toBe(countBefore);
     });
 
-    // Click + Weigh In opens WeighInDrawer in create mode
-    fireEvent.click(screen.getByRole('button', { name: /\+ weigh in|weigh in/i }));
-    expect(await screen.findByTestId('weigh-in-drawer')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /log weigh-in/i })).toBeInTheDocument();
-
-    // Close drawer, then click Edit on a weight history row
-    fireEvent.click(screen.getByRole('button', { name: /close weigh-in drawer/i }));
-    await waitFor(() => {
-      expect(screen.queryByTestId('weigh-in-drawer')).toBeNull();
-    });
-
+    // New weigh-ins are added from the + button; here: Edit on a weight history row
     const editBtns = within(screen.getByTestId('weight-history-list')).getAllByRole('button', {
       name: /edit weigh-in/i,
     });

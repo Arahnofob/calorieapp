@@ -1,10 +1,10 @@
 "use client";
 
 import { RemindersCard } from "@/components/notifications/reminders-card";
+import { AchievementsSection } from "@/components/achievements/achievements-section";
 import { GuideLinkCard } from "@/components/guide/guide-prompt-card";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import React, { useState } from "react";
-import Link from "next/link";
 import { AppShell } from "@/components/shell/app-shell";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { PalettePicker } from "@/components/theme/palette-picker";
@@ -23,46 +23,21 @@ import {
   StaggerItem,
 } from "@/components/motion/motion-primitives";
 import { triggerHaptic } from "@/lib/motion";
-import { ArrowLeft, Moon, ShieldCheck, Database } from "lucide-react";
+import { Moon, ShieldCheck, Database } from "lucide-react";
 
 type SettingsSectionTab = "targets" | "integrations" | "data";
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<SettingsSectionTab>("targets");
 
-  const handleBack = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    triggerHaptic(8);
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      e.preventDefault();
-      window.history.back();
-    }
-  };
 
   return (
     <AppShell>
       <PageStagger className="flex flex-col gap-4 sm:gap-5 px-4 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-8">
         {/* Compact Header matching Dashboard Obsidian Aesthetic */}
         <StaggerItem>
-        <header className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <Link
-              href="/"
-              onClick={handleBack}
-              aria-label="Back to previous page"
-              className="touch-target lg:hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full liquid-pill-glass text-xs font-semibold text-foreground"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Back</span>
-            </Link>
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Settings &amp; Preferences
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              Targets, appearance, AI vision health &amp; local database backups
-            </p>
-          </div>
+        <header>
+          <h1 className="text-[28px] sm:text-3xl font-bold tracking-tight text-foreground">Settings</h1>
         </header>
         </StaggerItem>
 
@@ -97,6 +72,7 @@ export default function SettingsPage() {
             <GuideLinkCard />
             <RemindersCard />
             <HouseholdCard />
+            <AchievementsSection collapsible />
             <GoalsCalculatorForm />
 
             {/* Compact Principles Footer Disclosure (replaces two heavy manifesto cards) */}

@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { ChefHat, House, Plus, TrendingUp } from "lucide-react";
+import { ChefHat, House, Plus, Settings, TrendingUp } from "lucide-react";
 import { SPRING_SNAPPY, triggerHaptic } from "@/lib/motion";
 import type { QuickActionType } from "./quick-action-dock";
 
@@ -24,6 +24,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Today", href: "/", icon: House },
   { label: "Progress", href: "/trends", icon: TrendingUp },
   { label: "Recipes", href: "/recipes", icon: ChefHat },
+  { label: "Settings", href: "/settings", icon: Settings },
 ];
 
 /** Mobile tab bar: four tabs in a pill, and a round + button beside it. */

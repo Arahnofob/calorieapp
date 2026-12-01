@@ -367,6 +367,13 @@ export const UK_DICTIONARY: Record<string, string> = {
   'Search foods to add as ingredient...': 'Знайдіть продукт для рецепта...',
   'Ingredient name (e.g. Olive Oil)': 'Назва інгредієнта (напр. олія)',
   'Ingredient name': 'Назва інгредієнта',
+  '7D': '7 дн',
+  '30D': '30 дн',
+  '90D': '90 дн',
+  'Nutrition details': 'Детальніше про харчування',
+  'Calories by day, your real expenditure, vitamins and minerals': 'Калорії по днях, ваші реальні витрати, вітаміни та мінерали',
+  'Calories by day': 'Калорії по днях',
+  'Your real expenditure': 'Ваші реальні витрати',
   'Log as one meal': 'Записати як одну страву',
   'One entry with the total; ingredients are kept in its note.': 'Один запис із загальною сумою; інгредієнти збережуться в примітці.',
   'Each ingredient is logged separately.': 'Кожен інгредієнт записується окремо.',
@@ -1000,6 +1007,8 @@ type Replacer = (m: RegExpExecArray) => string;
 
 /** Sentences with numbers or names in them. First match wins. */
 export const UK_PATTERNS: [RegExp, Replacer][] = [
+  [/^(\d+) weigh-ins? logged$/, (m) => `Зважувань: ${m[1]}`],
+  [/^over (\d+) days$/, (m) => `за ${m[1]} днів`],
   [/^([\d\s,.  ]+) kcal left$/, (m) => `Залишилось ${m[1].trim()} ккал`],
   [/^([\d\s,.  ]+) kcal$/, (m) => `${m[1].trim()} ккал`],
   [/^([\d\s,.  ]+) kcal avg$/, (m) => `${m[1].trim()} ккал у середньому`],

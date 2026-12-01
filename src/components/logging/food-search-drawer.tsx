@@ -58,6 +58,9 @@ import type {
 } from '@/types/nutrition';
 
 const onlineQueryCache = new Map<string, FoodItem[]>();
+/** Online search starts from 3 letters, after typing pauses briefly. */
+const ONLINE_MIN_QUERY_LENGTH = 3;
+const ONLINE_SEARCH_DEBOUNCE_MS = 450;
 const EMPTY_LEGACY_FOODS_MAP = new Map<string, FoodItem>();
 const EMPTY_LEGACY_ALIAS_MAP = new Map<string, string>();
 
@@ -412,26 +415,22 @@ function FoodSearchContent({
     );
   }, [query, cachedFoods, catalogResults, legacyAliasMap]);
 
-  // Smart live fallback: auto-fire /api/foods/search?online=1 ONLY when local results < 5 and online
+  // Always search the online databases too (Open Food Facts, USDA, ...), once
+  // typing pauses, so branded and newer products show up next to local results.
   useEffect(() => {
     const trimmed = query.trim();
     const normKey = trimmed.toLowerCase();
-    if (!trimmed) return;
+    if (trimmed.length < ONLINE_MIN_QUERY_LENGTH) return;
     if (catalogSettledQuery !== normKey) return;
     if (onlineQueryCache.has(normKey)) return;
-    if (localMergedFoods.length >= 5) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
-    let cancelled = false;
-    void Promise.resolve().then(() => {
-      if (!cancelled) {
-        void runOnlineSearch(trimmed, normKey);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [query, catalogSettledQuery, localMergedFoods.length, runOnlineSearch]);
+    const timer = setTimeout(
+      () => void runOnlineSearch(trimmed, normKey),
+      isTestEnvironment() ? 0 : ONLINE_SEARCH_DEBOUNCE_MS
+    );
+    return () => clearTimeout(timer);
+  }, [query, catalogSettledQuery, runOnlineSearch]);
 
   // History lookup map decoupled from live catalogResults/onlineResults so typing never recomputes 60-day history
   const historyFoodsById = React.useMemo(() => {
@@ -518,10 +517,11 @@ function FoodSearchContent({
     }
 
     const matchingRecipes = searchCustomRecipes(customRecipes, trimmed, 12);
+    // Best local matches first, then online ones (kept visible even when there are many local matches).
     const combinedFoods = deduplicateSearchResults(
-      [...localMergedFoods, ...onlineResults],
+      [...localMergedFoods.slice(0, 24), ...onlineResults, ...localMergedFoods.slice(24)],
       legacyAliasMap
-    ).slice(0, 48);
+    ).slice(0, 60);
 
     const entries: SearchableEntry[] = [];
     for (const recipe of matchingRecipes) {

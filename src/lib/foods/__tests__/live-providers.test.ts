@@ -108,6 +108,15 @@ async function buildTempCatalogDir(
 }
 
 function makeJsonResponse(body: unknown, status = 200): Response {
+  // OFF's current search service answers with "hits" (brands as a list); mocks
+  // written for the classic endpoint ("products") serve both shapes.
+  if (body && typeof body === 'object' && Array.isArray((body as { products?: unknown[] }).products) && !('hits' in body)) {
+    const products = (body as { products: Array<Record<string, unknown>> }).products;
+    body = {
+      ...body,
+      hits: products.map((p) => ({ ...p, brands: typeof p.brands === 'string' ? p.brands.split(',').map((b) => b.trim()) : p.brands })),
+    };
+  }
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'Content-Type': 'application/json' },

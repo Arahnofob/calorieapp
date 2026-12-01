@@ -380,7 +380,7 @@ describe('FoodSearchDrawer component', () => {
     expect(cached?.name).toBe('Wild Alaskan Salmon');
   });
 
-  test('searching "egg" with >= 5 local matches shows zero duplicates, defaults to natural unit (1 large), does NOT auto-fire online search, and Search online button fetches on demand', async () => {
+  test('searching "egg" with >= 5 local matches shows zero duplicates, defaults to natural unit (1 large), and still searches online automatically', async () => {
     // Seed a duplicate egg in Dexie foodsCache alongside the 5 catalog matches
     await db.foodsCache.put({
       id: 'off:cached-egg-dup',
@@ -446,17 +446,7 @@ describe('FoodSearchDrawer component', () => {
     // Zero duplicate rows for "Whole Egg (Raw)" across catalog + foodsCache
     expect(screen.getAllByText('Whole Egg (Raw)')).toHaveLength(1);
 
-    // Must NOT auto-fire /api/foods/search?online=1 when >= 5 local matches exist
-    await new Promise((r) => setTimeout(r, 80));
-    expect(fetchSpy).not.toHaveBeenCalled();
-
-    // Explicit "Search online" button is visible at the bottom of results
-    const searchOnlineBtn = screen.getByRole('button', { name: /search online/i });
-    expect(searchOnlineBtn).toBeInTheDocument();
-
-    // Clicking "Search online" fires /api/foods/search?online=1 on demand and deduplicates
-    fireEvent.click(searchOnlineBtn);
-
+    // Online databases are searched too, even with many local matches, and merged without duplicates
     await waitFor(() => {
       expect(screen.getByText('Organic Pasture-Raised Eggs')).toBeInTheDocument();
     });

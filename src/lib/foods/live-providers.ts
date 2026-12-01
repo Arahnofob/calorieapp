@@ -262,11 +262,82 @@ async function fetchOffHostSearch(
   return items;
 }
 
+const OFF_COUNTRY_TAGS: Record<string, string> = {
+  CA: 'en:canada',
+  US: 'en:united-states',
+  UA: 'en:ukraine',
+  GB: 'en:united-kingdom',
+  PL: 'en:poland',
+  DE: 'en:germany',
+  FR: 'en:france',
+};
+
+/**
+ * Open Food Facts' current search service (search.openfoodfacts.org). The old
+ * /cgi/search.pl endpoint is often overloaded (503), so it is only a fallback.
+ * Products sold in the home country are listed first.
+ */
+async function searchOffSearchALicious(query: string, region?: string, signal?: AbortSignal): Promise<FoodItem[]> {
+  const targetUrl = new URL('https://search.openfoodfacts.org/search');
+  targetUrl.searchParams.set('q', query);
+  targetUrl.searchParams.set('page_size', '20');
+  targetUrl.searchParams.set('fields', `${OFF_SEARCH_FIELDS},countries_tags`);
+
+  const res = await fetchWithTimeout(
+    targetUrl.toString(),
+    { method: 'GET', headers: { 'User-Agent': OFF_USER_AGENT, Accept: 'application/json' } },
+    signal
+  );
+  if (!res.ok) {
+    throw new Error(`OFF search returned ${res.status}`);
+  }
+  const data = (await res.json()) as { hits?: unknown[] };
+  const hits = Array.isArray(data?.hits) ? data.hits : [];
+  const regionUpper = (region ?? '').trim().toUpperCase();
+  const countryTag = OFF_COUNTRY_TAGS[regionUpper];
+  const local: FoodItem[] = [];
+  const other: FoodItem[] = [];
+  const seenIds = new Set<string>();
+
+  for (const raw of hits) {
+    if (!raw || typeof raw !== 'object') continue;
+    const hit = raw as Record<string, unknown>;
+    const code = typeof hit.code === 'string' ? hit.code.trim() : '';
+    if (!code) continue;
+    // This service returns brands as a list; the product parser expects text.
+    const prod = {
+      ...hit,
+      brands: Array.isArray(hit.brands) ? (hit.brands as unknown[]).filter((b) => typeof b === 'string').join(', ') : hit.brands,
+    } as OffProduct & { code?: string };
+    const parsed = parseOffProduct(code, { status: 1, product: prod });
+    if (!parsed || parsed.name === 'Unknown Food') continue;
+    const { calories, protein, carbs, fat } = parsed.nutrientsPerBasis;
+    if (calories === 0 && protein === 0 && carbs === 0 && fat === 0) continue;
+    if (seenIds.has(parsed.id)) continue;
+    seenIds.add(parsed.id);
+    parsed.accuracyTier = 4;
+    const countries = Array.isArray(hit.countries_tags) ? (hit.countries_tags as unknown[]) : [];
+    if (countryTag && countries.includes(countryTag)) {
+      if (!parsed.region) parsed.region = regionUpper;
+      local.push(enrichItem(parsed));
+    } else {
+      other.push(enrichItem(parsed));
+    }
+  }
+  return [...local, ...other];
+}
+
 async function searchOffLive(
   query: string,
   region?: string,
   signal?: AbortSignal
 ): Promise<FoodItem[]> {
+  try {
+    return await searchOffSearchALicious(query, region, signal);
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    // Fall back to the classic search below.
+  }
   const cleanRegion = (region ?? '').trim().toLowerCase();
   const hasRegionalHost = /^[a-z]{2}$/.test(cleanRegion) && cleanRegion !== 'us';
 

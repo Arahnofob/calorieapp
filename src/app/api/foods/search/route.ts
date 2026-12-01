@@ -55,7 +55,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     signal: request.signal,
   });
 
-  const merged = deduplicateSearchResults([...catalogItems, ...liveResult.items]).slice(0, limit);
+  // The app already shows the offline catalog, so make room for online products:
+  // a few top catalog matches, then the live results, then the rest of the catalog.
+  const merged = deduplicateSearchResults([
+    ...catalogItems.slice(0, 8),
+    ...liveResult.items,
+    ...catalogItems.slice(8),
+  ]).slice(0, limit);
   const providersUsed = ['catalog', ...liveResult.providersUsed];
 
   return NextResponse.json(

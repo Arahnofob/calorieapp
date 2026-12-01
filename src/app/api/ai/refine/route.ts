@@ -11,7 +11,7 @@ const MAX_REFINE_IMAGES = 3;
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
-  const authError = requireSyncAuth(request);
+  const authError = await requireSyncAuth(request);
   if (authError) return authError;
 
   let body: unknown;

@@ -82,3 +82,17 @@ describe('reminders (web push)', () => {
     expect((await cronGet(new Request('http://x/api/cron/reminders', { headers: { authorization: 'Bearer shh' } }))).status).toBe(200);
   });
 });
+
+import { isPushServiceEndpoint } from '../push-server';
+describe('push address check', () => {
+  it('accepts only real browser push services', () => {
+    expect(isPushServiceEndpoint('https://web.push.apple.com/QGx1c2VyXzE')).toBe(true);
+    expect(isPushServiceEndpoint('https://fcm.googleapis.com/fcm/send/abc')).toBe(true);
+    expect(isPushServiceEndpoint('https://updates.push.services.mozilla.com/wpush/v2/x')).toBe(true);
+    expect(isPushServiceEndpoint('https://evil.example.com/push.apple.com')).toBe(false);
+    expect(isPushServiceEndpoint('https://push.apple.com.evil.com/x')).toBe(false);
+    expect(isPushServiceEndpoint('http://web.push.apple.com/x')).toBe(false);
+    expect(isPushServiceEndpoint('https://web.push.apple.com:8443/x')).toBe(false);
+    expect(isPushServiceEndpoint('not a url')).toBe(false);
+  });
+});

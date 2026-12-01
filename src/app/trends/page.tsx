@@ -85,10 +85,18 @@ export default function TrendsPage() {
   const [today, setToday] = useState<string>(() => toLocalIsoDate(Date.now()));
   const [nowMs, setNowMs] = useState<number>(0);
 
+  // Read the clock after hydration (the server render has no "now").
   React.useEffect(() => {
-    const current = Date.now();
-    setNowMs(current);
-    setToday(toLocalIsoDate(current));
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const current = Date.now();
+      setNowMs(current);
+      setToday(toLocalIsoDate(current));
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const queryStartDate = useMemo(() => offsetIsoDate(today, -89), [today]);

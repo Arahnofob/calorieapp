@@ -1007,6 +1007,7 @@ type Replacer = (m: RegExpExecArray) => string;
 
 /** Sentences with numbers or names in them. First match wins. */
 export const UK_PATTERNS: [RegExp, Replacer][] = [
+  [/^Too many wrong passwords\. Try again in (\d+) min\.$/, (m) => `Забагато неправильних паролів. Спробуйте через ${m[1]} хв.`],
   [/^(\d+) weigh-ins? logged$/, (m) => `Зважувань: ${m[1]}`],
   [/^over (\d+) days$/, (m) => `за ${m[1]} днів`],
   [/^([\d\s,.  ]+) kcal left$/, (m) => `Залишилось ${m[1].trim()} ккал`],

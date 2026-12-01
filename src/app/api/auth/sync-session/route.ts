@@ -7,8 +7,10 @@ import {
   isHouseholdPasswordMissing,
   isSyncAuthConfigured,
   isSyncRequestAuthenticated,
+  tooManyAttemptsResponse,
   verifyPassphrase,
 } from '@/lib/auth/sync-auth';
+import { clearFailures, lockoutSeconds, recordFailure } from '@/lib/auth/attempt-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,6 +45,10 @@ export async function POST(request: Request) {
     );
   }
 
+  // Too many wrong passwords recently: refuse before checking this one.
+  const wait = await lockoutSeconds(request);
+  if (wait > 0) return tooManyAttemptsResponse(wait);
+
   let body: unknown;
   try {
     body = await request.json();
@@ -62,6 +68,7 @@ export async function POST(request: Request) {
 
   const { passphrase } = body as { passphrase?: unknown };
   if (typeof passphrase !== 'string' || !verifyPassphrase(passphrase)) {
+    await recordFailure(request);
     return NextResponse.json(
       {
         ok: false,
@@ -73,6 +80,7 @@ export async function POST(request: Request) {
     );
   }
 
+  await clearFailures(request);
   const token = createSyncSessionToken();
   const response = NextResponse.json(
     { ok: true, authRequired: true, authenticated: true },

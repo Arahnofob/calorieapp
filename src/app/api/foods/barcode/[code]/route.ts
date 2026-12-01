@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireSyncAuth } from '@/lib/auth/sync-auth';
 import { normalizeBarcode } from '@/lib/foods/dedup';
 import { lookupBarcodeLiveProviders } from '@/lib/foods/live-providers';
 import { lookupServerCatalogBarcode } from '@/lib/foods/server-catalog';
@@ -47,7 +48,8 @@ export async function GET(
   const offlineParam = (searchParams.get('offline') ?? '0').trim().toLowerCase();
   const isOffline = offlineParam === '1' || offlineParam === 'true';
 
-  if (!isOffline) {
+  // Live lookups use the server's API keys, so they are for signed-in devices.
+  if (!isOffline && !(await requireSyncAuth(request))) {
     const liveHit = await lookupBarcodeLiveProviders(rawCode, {
       signal: request.signal,
     });

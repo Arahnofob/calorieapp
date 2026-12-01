@@ -1,7 +1,7 @@
 "use client";
 
 import { uiLocale } from '@/lib/i18n';
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   LayoutGroup,
@@ -237,7 +237,9 @@ export function AnimatedNumber({
 
   const [display, setDisplay] = useState<string>(() => format(safeTarget));
   const formatRef = useRef(format);
-  formatRef.current = format;
+  useLayoutEffect(() => {
+    formatRef.current = format;
+  }, [format]);
 
   useEffect(() => {
     if (skipAnimation) {

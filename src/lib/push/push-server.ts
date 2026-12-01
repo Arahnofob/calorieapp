@@ -77,6 +77,19 @@ export function resetPushForTests(): void {
   cachedKeys = null;
 }
 
+/** Browser push services (Apple, Google, Mozilla, Microsoft). Nothing else may be stored as a push address. */
+const PUSH_SERVICE_HOSTS = ['push.apple.com', 'fcm.googleapis.com', 'android.googleapis.com', 'push.services.mozilla.com', 'notify.windows.com'];
+
+export function isPushServiceEndpoint(endpoint: string): boolean {
+  try {
+    const url = new URL(endpoint);
+    if (url.protocol !== 'https:' || url.port) return false;
+    return PUSH_SERVICE_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+}
+
 export interface SubscriptionInput {
   endpoint: string;
   keys: { p256dh: string; auth: string };

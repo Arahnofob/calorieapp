@@ -28,9 +28,10 @@ export function AppleHealthShortcutCard() {
   const [origin, setOrigin] = useState('https://your-opencalory.vercel.app');
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location?.origin) {
-      setOrigin(window.location.origin);
-    }
+    const timer = setTimeout(() => {
+      if (window.location?.origin) setOrigin(window.location.origin);
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // Rendered only in the browser (after the boot gate), so these are safe to read up front.

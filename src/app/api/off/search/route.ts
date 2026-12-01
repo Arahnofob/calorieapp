@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireSyncAuth } from '@/lib/auth/sync-auth';
 
 const OFF_SEARCH_FIELDS = [
   'code',
@@ -18,6 +19,8 @@ const OFF_SEARCH_FIELDS = [
 const REQUEST_TIMEOUT_MS = 8000;
 
 export async function GET(request: NextRequest) {
+  const authError = await requireSyncAuth(request);
+  if (authError) return authError;
   const { searchParams } = new URL(request.url);
   const query = (searchParams.get('query') ?? searchParams.get('q') ?? '').trim();
 

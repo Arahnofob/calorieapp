@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { lockoutSeconds, recordFailure } from '@/lib/auth/attempt-limit';
 import { NextResponse } from 'next/server';
 
 export const SYNC_SESSION_COOKIE = 'opencalory_sync_session';
@@ -138,11 +139,22 @@ export function isSyncRequestAuthenticated(request?: Request): boolean {
   return false;
 }
 
-export function requireSyncAuth(request?: Request): NextResponse | null {
-  if (isSyncRequestAuthenticated(request)) {
-    return null;
-  }
-  if (isHouseholdPasswordMissing()) {
+function unauthorizedResponse(): NextResponse {
+  return NextResponse.json(
+    { ok: false, error: 'Unauthorized', authRequired: true },
+    { status: 401, headers: NO_STORE_HEADERS }
+  );
+}
+
+/**
+ * Guards an API route. Signed-in devices (session cookie) pass without any
+ * extra work. A household password sent as "Authorization: Bearer ..." (the
+ * Apple Health Shortcut) is checked against the wrong-password limit, so it
+ * can't be used to guess the password.
+ */
+export async function requireSyncAuth(request?: Request): Promise<NextResponse | null> {
+  if (!isSyncAuthConfigured()) {
+    if (!isHouseholdPasswordMissing()) return null;
     return NextResponse.json(
       {
         ok: false,
@@ -152,8 +164,29 @@ export function requireSyncAuth(request?: Request): NextResponse | null {
       { status: 503, headers: NO_STORE_HEADERS }
     );
   }
+  if (!request) return unauthorizedResponse();
+
+  const cookieToken = extractCookieValue(request.headers.get('cookie'), SYNC_SESSION_COOKIE);
+  if (cookieToken && verifySyncSessionToken(cookieToken)) return null;
+
+  const bearer = extractBearerToken(request.headers.get('authorization'));
+  if (!bearer) return unauthorizedResponse();
+
+  const wait = await lockoutSeconds(request);
+  if (wait > 0) return tooManyAttemptsResponse(wait);
+  if (verifyPassphrase(bearer)) return null;
+  await recordFailure(request);
+  return unauthorizedResponse();
+}
+
+export function tooManyAttemptsResponse(waitSeconds: number): NextResponse {
   return NextResponse.json(
-    { ok: false, error: 'Unauthorized', authRequired: true },
-    { status: 401, headers: NO_STORE_HEADERS }
+    {
+      ok: false,
+      error: `Too many wrong passwords. Try again in ${Math.max(1, Math.ceil(waitSeconds / 60))} min.`,
+      authRequired: true,
+      retryAfterSeconds: waitSeconds,
+    },
+    { status: 429, headers: { ...NO_STORE_HEADERS, 'Retry-After': String(waitSeconds) } }
   );
 }

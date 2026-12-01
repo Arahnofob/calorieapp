@@ -27,7 +27,7 @@ function serverError(err: unknown) {
 
 /** GET /api/activity?date=YYYY-MM-DD: calories burned that day for the current person. */
 export async function GET(request: Request) {
-  const authError = requireSyncAuth(request);
+  const authError = await requireSyncAuth(request);
   if (authError) return authError;
   const profileId = getRequestProfileId(request);
   if (!profileId) return badRequest('Unknown household profile');
@@ -54,7 +54,7 @@ export async function GET(request: Request) {
  * Sent by the iPhone Shortcut; date defaults to today in `tz`.
  */
 export async function POST(request: Request) {
-  const authError = requireSyncAuth(request);
+  const authError = await requireSyncAuth(request);
   if (authError) return authError;
   const profileId = getRequestProfileId(request);
   if (!profileId) return badRequest('Unknown household profile');
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
  * Calories burned typed in the app (added on top of Apple Health). 0 clears it.
  */
 export async function PUT(request: Request) {
-  const authError = requireSyncAuth(request);
+  const authError = await requireSyncAuth(request);
   if (authError) return authError;
   const profileId = getRequestProfileId(request);
   if (!profileId) return badRequest('Unknown household profile');

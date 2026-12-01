@@ -1,4 +1,5 @@
 import { HOME_REGION } from '@/lib/locale';
+import { requireSyncAuth } from '@/lib/auth/sync-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { deduplicateSearchResults } from '@/lib/foods/dedup';
 import { searchLiveProviders } from '@/lib/foods/live-providers';
@@ -18,7 +19,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const region = (searchParams.get('region') ?? '').trim() || HOME_REGION;
   const onlineParam = (searchParams.get('online') ?? '0').trim().toLowerCase();
-  const includeOnline = onlineParam === '1' || onlineParam === 'true';
+  // Online databases use the server's API keys, so they are for signed-in devices;
+  // others get the offline catalog only.
+  const includeOnline =
+    (onlineParam === '1' || onlineParam === 'true') && !(await requireSyncAuth(request));
 
   if (!q) {
     return NextResponse.json(

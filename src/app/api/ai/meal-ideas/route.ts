@@ -20,7 +20,7 @@ function isFiniteNumber(val: unknown): val is number {
 }
 
 export async function POST(request: Request) {
-  const authError = requireSyncAuth(request);
+  const authError = await requireSyncAuth(request);
   if (authError) return authError;
 
   let body: unknown;

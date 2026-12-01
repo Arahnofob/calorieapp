@@ -9,7 +9,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** GET /api/household/day?profile=p2&date=2026-11-30 — another member's day (read-only). */
 export async function GET(request: Request) {
-  const authError = requireSyncAuth(request);
+  const authError = await requireSyncAuth(request);
   if (authError) return authError;
 
   const { searchParams } = new URL(request.url);

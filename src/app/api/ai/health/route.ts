@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function GET(request?: Request) {
-  const authError = requireSyncAuth(request);
+  const authError = await requireSyncAuth(request);
   if (authError) return authError;
 
   const config = getServerAiConfig();

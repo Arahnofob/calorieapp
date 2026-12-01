@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, requireSyncAuth } from '@/lib/auth/sync-auth';
 import { getRequestProfileId } from '@/lib/household/profiles';
-import { DEFAULT_PREFS, deleteSubscription, saveSubscription, type ReminderPrefs } from '@/lib/push/push-server';
+import { DEFAULT_PREFS, deleteSubscription, saveSubscription, isPushServiceEndpoint, type ReminderPrefs } from '@/lib/push/push-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +10,7 @@ function bad(message: string, status = 400) {
 }
 
 export async function POST(request: Request) {
-  const authError = requireSyncAuth(request);
+  const authError = await requireSyncAuth(request);
   if (authError) return authError;
   const profileId = getRequestProfileId(request);
   if (!profileId) return bad('Unknown household profile');
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   if (
     !sub ||
     typeof sub.endpoint !== 'string' ||
-    !/^https:\/\//.test(sub.endpoint) ||
+    !isPushServiceEndpoint(sub.endpoint) ||
     typeof sub.keys?.p256dh !== 'string' ||
     typeof sub.keys?.auth !== 'string'
   ) {
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const authError = requireSyncAuth(request);
+  const authError = await requireSyncAuth(request);
   if (authError) return authError;
   let body: Record<string, unknown> = {};
   try {

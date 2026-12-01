@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireSyncAuth } from '@/lib/auth/sync-auth';
 
 const USDA_BASE_URL = 'https://api.nal.usda.gov/fdc/v1';
 
@@ -6,6 +7,8 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> | { path: string[] } }
 ): Promise<NextResponse> {
+  const authError = await requireSyncAuth(request);
+  if (authError) return authError;
   const resolvedParams =
     context.params instanceof Promise ? await context.params : context.params;
   const pathSegments = resolvedParams?.path || [];

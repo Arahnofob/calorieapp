@@ -151,6 +151,7 @@ export function ThemeProvider({
     try {
       const saved = localStorage.getItem(storageKey) as Theme | null;
       if (saved && (saved === "dark" || saved === "light" || saved === "system")) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- deliberate one-time sync with browser-only state
         setThemeState(saved);
         const resolved = resolveTheme(saved);
         setResolvedTheme(resolved);
@@ -167,6 +168,7 @@ export function ThemeProvider({
 
   useEffect(() => {
     const resolved = resolveTheme(theme);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- deliberate one-time sync with browser-only state
     setResolvedTheme(resolved);
     applyThemeClass(resolved);
 

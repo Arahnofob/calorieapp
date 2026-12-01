@@ -251,12 +251,42 @@ module.exports = async function part2({ browser, page, errA }) {
 
   // ---------------------------------------------------------------- Server & security
   await check('Server', 'API rejects requests without the password', null, async () => {
-    for (const p of ['/api/db/sync', '/api/household', '/api/push/key', '/api/ai/health']) {
+    for (const p of ['/api/db/sync', '/api/household', '/api/push/key', '/api/ai/health', '/api/activity?date=2026-12-01', '/api/household/day?profile=p1&date=2026-12-01', '/api/usda/foods/search?query=egg', '/api/off/search?q=egg']) {
       const r = await fetch(BASE + p);
       assert(r.status === 401, `${p} -> ${r.status}`);
     }
     const cron = await fetch(BASE + '/api/cron/reminders');
     assert(cron.status === 401, 'cron open');
+  });
+  await check('Server', 'food search without the password: offline catalog only, no online databases', null, async () => {
+    const r = await fetch(BASE + '/api/foods/search?q=egg&online=1');
+    const j = await r.json();
+    assert(r.ok && j.items.length > 0, 'catalog search broken');
+    assert(JSON.stringify(j.providersUsed) === '["catalog"]', 'online databases used without password: ' + JSON.stringify(j.providersUsed));
+  });
+  await check('Server', 'security headers on pages and API', null, async () => {
+    for (const p of ['/', '/api/foods/search?q=egg']) {
+      const h = (await fetch(BASE + p)).headers;
+      const csp = h.get('content-security-policy') || '';
+      assert(/frame-ancestors 'none'/.test(csp) && /default-src 'self'/.test(csp), p + ' CSP: ' + csp);
+      assert(h.get('x-frame-options') === 'DENY', p + ' x-frame-options');
+      assert(h.get('x-content-type-options') === 'nosniff', p + ' nosniff');
+      assert(/camera=\(self\)/.test(h.get('permissions-policy') || ''), p + ' permissions-policy');
+    }
+  });
+  await check('Server', 'wrong passwords lock out that address after 10 tries (other phones unaffected)', null, async () => {
+    const attempt = (pass, ip) =>
+      fetch(BASE + '/api/auth/sync-session', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+        body: JSON.stringify({ passphrase: pass }),
+      });
+    for (let i = 0; i < 10; i++) assert((await attempt('guess' + i, '203.0.113.77')).status === 401, 'expected 401');
+    const locked = await attempt(PASSWORD, '203.0.113.77');
+    assert(locked.status === 429, 'not locked: ' + locked.status);
+    const other = await attempt(PASSWORD, '198.51.100.20');
+    assert(other.status === 200, 'other address blocked: ' + other.status);
+    return (await locked.json()).error;
   });
   await check('Server', 'daily reminder job runs', null, async () => {
     const r = await fetch(BASE + '/api/cron/reminders', { headers: { 'user-agent': 'vercel-cron/1.0' } });

@@ -31,7 +31,7 @@ function missingProfileResponse() {
 }
 
 export async function GET(request?: Request) {
-  const authError = requireSyncAuth(request);
+  const authError = await requireSyncAuth(request);
   if (authError) return authError;
   const profileId = getRequestProfileId(request);
   if (!profileId) return missingProfileResponse();
@@ -53,7 +53,7 @@ export async function GET(request?: Request) {
 }
 
 export async function POST(request: Request) {
-  const authError = requireSyncAuth(request);
+  const authError = await requireSyncAuth(request);
   if (authError) return authError;
   const profileId = getRequestProfileId(request);
   if (!profileId) return missingProfileResponse();

@@ -6,7 +6,7 @@ import { sendTestNotification } from '@/lib/push/push-server';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
-  const authError = requireSyncAuth(request);
+  const authError = await requireSyncAuth(request);
   if (authError) return authError;
   const profileId = getRequestProfileId(request);
   if (!profileId) {

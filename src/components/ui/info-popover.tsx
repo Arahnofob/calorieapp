@@ -62,6 +62,7 @@ export function InfoPopover({
   const supportsAnchor = mounted && supportsPopover && detectAnchorPositioning();
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- deliberate one-time sync with browser-only state
     setMounted(true);
   }, []);
 
@@ -148,6 +149,7 @@ export function InfoPopover({
 
   useLayoutEffect(() => {
     if (!open || supportsAnchor) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- deliberate one-time sync with browser-only state
       setFallbackCoords(null);
       return;
     }

@@ -28,7 +28,9 @@ module.exports = async function part2({ browser, page, errA }) {
 
   // ---------------------------------------------------------------- Burned calories
   await check(A, 'burned calories from the Apple Health Shortcut show on Today and in Settings', page, async () => {
-    const res = await page.request.post(`${BASE}/api/activity?profile=p1&tz=America/Toronto`, {
+    // Use the phone's own time zone, as the real Shortcut does (avoids a date mismatch around midnight).
+    const tz = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const res = await page.request.post(`${BASE}/api/activity?profile=p1&tz=${encodeURIComponent(tz)}`, {
       headers: { authorization: `Bearer ${PASSWORD}`, 'content-type': 'application/json' },
       data: { activeKcal: '412,5', restingKcal: 1650 },
     });

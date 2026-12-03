@@ -1,5 +1,7 @@
 "use client";
 
+import { correctFoodQuery } from '@/lib/foods/spelling';
+import { tr } from '@/lib/i18n';
 import { loggingTargetLabel } from '@/lib/meals/label';
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -120,6 +122,14 @@ function FoodSearchContent({
   const effectiveMealSlot = mealSlot ?? storeMealSlot;
 
   const [query, setQuery] = useState(() => searchInitialQuery || '');
+  // Typo correction ("cooked rise" -> "cooked rice"); the user can search their own spelling instead.
+  const [keepSpellingFor, setKeepSpellingFor] = useState<string | null>(null);
+  const correctedQuery = React.useMemo(
+    () => (query.trim() && keepSpellingFor !== query.trim() ? correctFoodQuery(query) : null),
+    [query, keepSpellingFor]
+  );
+  /** What is actually searched: the corrected text when there is one. */
+  const searchQuery = correctedQuery ?? query;
   const [activeTab, setActiveTab] = useState<HistoryTab>('recents');
   const [catalogSyncState, setCatalogSyncState] = useState<CatalogSyncState>(() =>
     getCatalogSyncState()
@@ -312,7 +322,7 @@ function FoodSearchContent({
     if (onlineAbortRef.current) {
       onlineAbortRef.current.abort();
     }
-    const normKey = val.trim().toLowerCase();
+    const normKey = (correctFoodQuery(val) ?? val).trim().toLowerCase();
     if (normKey !== lastNormalizedQueryRef.current) {
       lastNormalizedQueryRef.current = normKey;
       savedScrollTopRef.current = 0;
@@ -349,7 +359,7 @@ function FoodSearchContent({
 
   // Debounced, transition-wrapped local OPFS SQLite FTS5 catalog search
   useEffect(() => {
-    const trimmed = query.trim();
+    const trimmed = searchQuery.trim();
     const normKey = trimmed.toLowerCase();
     if (!trimmed) {
       return;
@@ -395,11 +405,11 @@ function FoodSearchContent({
       window.clearTimeout(timerId);
       abortController.abort();
     };
-  }, [query, catalogSyncState.status, effectiveDebounceMs]);
+  }, [searchQuery, catalogSyncState.status, effectiveDebounceMs]);
 
   // Deduplicated local results for the active query (custom foods -> catalog -> foodsCache)
   const localMergedFoods = React.useMemo(() => {
-    const trimmed = query.trim();
+    const trimmed = searchQuery.trim();
     if (!trimmed) return [];
 
     const matchingCached = filterStaples(cachedFoods, trimmed, 30);
@@ -414,12 +424,12 @@ function FoodSearchContent({
       [...customCached, ...catalogResults, ...otherCached],
       legacyAliasMap
     );
-  }, [query, cachedFoods, catalogResults, legacyAliasMap]);
+  }, [searchQuery, cachedFoods, catalogResults, legacyAliasMap]);
 
   // Always search the online databases too (Open Food Facts, USDA, ...), once
   // typing pauses, so branded and newer products show up next to local results.
   useEffect(() => {
-    const trimmed = query.trim();
+    const trimmed = searchQuery.trim();
     const normKey = trimmed.toLowerCase();
     if (trimmed.length < ONLINE_MIN_QUERY_LENGTH) return;
     if (catalogSettledQuery !== normKey) return;
@@ -431,7 +441,7 @@ function FoodSearchContent({
       isTestEnvironment() ? 0 : ONLINE_SEARCH_DEBOUNCE_MS
     );
     return () => clearTimeout(timer);
-  }, [query, catalogSettledQuery, runOnlineSearch]);
+  }, [searchQuery, catalogSettledQuery, runOnlineSearch]);
 
   // History lookup map decoupled from live catalogResults/onlineResults so typing never recomputes 60-day history
   const historyFoodsById = React.useMemo(() => {
@@ -492,7 +502,7 @@ function FoodSearchContent({
   }, [recentEntries]);
 
   const displayedEntries = React.useMemo((): SearchableEntry[] => {
-    const trimmed = query.trim();
+    const trimmed = searchQuery.trim();
     if (!trimmed) {
       if (activeTab === 'frequent') {
         return frequentEntries;
@@ -544,7 +554,7 @@ function FoodSearchContent({
 
     return entries;
   }, [
-    query,
+    searchQuery,
     activeTab,
     frequentEntries,
     pinnedEntries,
@@ -1090,6 +1100,20 @@ function FoodSearchContent({
               )}
             </div>
 
+            {correctedQuery && (
+              <p className="shrink-0 px-1 text-xs text-muted-foreground" data-testid="search-spelling">
+                {tr('Showing results for')}{' '}
+                <b data-no-translate className="font-semibold text-foreground">{correctedQuery}</b>.{' '}
+                <button
+                  type="button"
+                  onClick={() => setKeepSpellingFor(query.trim())}
+                  className="font-semibold text-primary"
+                >
+                  {tr('Search for')} <span data-no-translate>“{query.trim()}”</span> {tr('instead')}
+                </button>
+              </p>
+            )}
+
             {/* Segmented Recents | Frequent | Pinned Tabs on Empty Query */}
             {!query.trim() && (
               <div
@@ -1153,7 +1177,7 @@ function FoodSearchContent({
                     <button
                       type="button"
                       onClick={() => {
-                        const trimmed = query.trim();
+                        const trimmed = searchQuery.trim();
                         const normKey = trimmed.toLowerCase();
                         if (normKey) onlineQueryCache.delete(normKey);
                         void runOnlineSearch(trimmed, normKey);
@@ -1248,14 +1272,14 @@ function FoodSearchContent({
                           ? 'No frequent logs in the last 60 days yet.'
                           : 'Search offline catalog, regional foods, or online databases above.'}
                   </p>
-                  {query.trim() &&
-                    !onlineQueryCache.has(query.trim().toLowerCase()) && (
+                  {searchQuery.trim() &&
+                    !onlineQueryCache.has(searchQuery.trim().toLowerCase()) && (
                       <button
                         type="button"
                         onClick={() =>
                           void runOnlineSearch(
-                            query.trim(),
-                            query.trim().toLowerCase()
+                            searchQuery.trim(),
+                            searchQuery.trim().toLowerCase()
                           )
                         }
                         className="tactile-press mt-1 py-1.5 px-3.5 rounded-full bg-surface-sub border border-border hover:bg-accent text-xs font-semibold text-foreground inline-flex items-center gap-1.5"

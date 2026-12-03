@@ -7,7 +7,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // The phone test scripts are plain Node (CommonJS) files.
   {
-    files: ["e2e/**/*.cjs"],
+    files: ["e2e/**/*.cjs", "scripts/**/*.cjs"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
   // Override default ignores of eslint-config-next.

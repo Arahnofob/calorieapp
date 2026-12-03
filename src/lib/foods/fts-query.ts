@@ -173,8 +173,6 @@ export function bestTokenMatchScore(queryToken: string, fieldTokens: string[]): 
 
 const SUBPART_PENALTY_TOKENS = new Set([
   'yolk',
-  'white',
-  'whites',
   'dried',
   'powder',
   'powdered',
@@ -196,6 +194,24 @@ const SUBPART_PENALTY_TOKENS = new Set([
   'baby',
   'infant',
   'formula',
+]);
+
+/**
+ * Dishes and products made from a food ("rice noodles", "oatmeal cookie",
+ * "banana pie"): when the user searched for the food itself, the plain food
+ * should come first, unless they typed one of these words.
+ */
+const DERIVED_PENALTY_TOKENS = new Set([
+  'noodle', 'noodles', 'cereal', 'cereals', 'cookie', 'cookies', 'babyfood', 'pie', 'cake', 'cakes',
+  'cracker', 'crackers', 'chips', 'pudding', 'puddings', 'dressing', 'candy', 'candies', 'muffin',
+  'muffins', 'dessert', 'desserts', 'snack', 'snacks', 'nectar', 'drink', 'beverage', 'mix',
+  'sauce', 'ketchup', 'catsup', 'puree', 'paste',
+]);
+
+/** Prepared dishes that contain the food: a lighter push down than products made from it. */
+const DISH_PENALTY_TOKENS = new Set([
+  'salad', 'salads', 'sandwich', 'sandwiches', 'pancake', 'pancakes', 'benedict', 'casserole', 'nuggets',
+  'soup', 'stew', 'pizza', 'burrito', 'pastry', 'dumplings', 'omelet', 'omelette', 'scalloped', 'gratin',
 ]);
 
 export function scoreCandidate(
@@ -225,6 +241,8 @@ export function scoreCandidate(
   const hasExactWholeWordInSet = (qt: string, tokenSet: Set<string>): boolean =>
     tokenSet.has(qt) ||
     tokenSet.has(`${qt}s`) ||
+    tokenSet.has(`${qt}es`) ||
+    (qt.endsWith('es') && qt.length > 4 && tokenSet.has(qt.slice(0, -2))) ||
     (qt.endsWith('s') && qt.length > 3 && tokenSet.has(qt.slice(0, -1)));
 
   const allQueryTokensExactInName =
@@ -245,9 +263,14 @@ export function scoreCandidate(
     }
   }
 
+  // A brand the user didn't type: an exact name match ("Cooked Rice" by some
+  // brand) shouldn't outrank the plain food ("White rice, cooked").
+  const brandNotAsked =
+    brandTokens.length > 0 && !brandTokens.some((bt) => bt.length >= 3 && queryTokenSet.has(bt));
+
   // Exact name / alias / prefix boosts
   if (nameNorm === queryNorm) {
-    score += 140;
+    score += brandNotAsked ? 55 : 140;
   } else if (aliasParts.includes(queryNorm)) {
     score += 105;
   } else if (bestAliasPrecision > 0 && !allQueryTokensExactInName) {
@@ -260,7 +283,9 @@ export function scoreCandidate(
       row.name.toLowerCase().startsWith(`${queryNorm},`) ||
       (nameTokens.length > 0 &&
         queryTokens.length === 1 &&
-        (nameTokens[0] === queryTokens[0] || nameTokens[0] === `${queryTokens[0]}s`))
+        (nameTokens[0] === queryTokens[0] ||
+          nameTokens[0] === `${queryTokens[0]}s` ||
+          nameTokens[0] === `${queryTokens[0]}es`))
     ) {
       score += 20;
     }
@@ -271,11 +296,31 @@ export function scoreCandidate(
     score += 18;
   }
 
-  // Penalize subpart / derivative foods (e.g. Egg Yolk, Egg White, Dried) unless user asked for them
+  // Penalize subpart / derivative foods (e.g. Egg Yolk, Dried) unless user asked for them
+  // "with skin" / "without skin" describes the food itself, not a part of it.
+  const describesWhole = nameTokenSet.has('with') || nameTokenSet.has('without');
   for (const nt of nameTokens) {
+    if ((nt === 'skin' || nt === 'peel') && describesWhole) continue;
     if (SUBPART_PENALTY_TOKENS.has(nt) && !queryTokenSet.has(nt)) {
       score -= 32;
+    } else if (DERIVED_PENALTY_TOKENS.has(nt) && !queryTokenSet.has(nt)) {
+      score -= 24;
+    } else if (DISH_PENALTY_TOKENS.has(nt) && !queryTokenSet.has(nt)) {
+      score -= 16;
     }
+  }
+  // One-word searches ("tomato", "potato") usually mean the plain food.
+  if (queryTokens.length === 1 && nameTokenSet.has('raw')) {
+    score += 14;
+  }
+  // Egg whites only (not white rice, white bread or white beans).
+  if (
+    (nameTokenSet.has('white') || nameTokenSet.has('whites')) &&
+    (nameTokenSet.has('egg') || nameTokenSet.has('eggs')) &&
+    !queryTokenSet.has('white') &&
+    !queryTokenSet.has('whites')
+  ) {
+    score -= 32;
   }
 
   // Token coverage + fuzzy match score

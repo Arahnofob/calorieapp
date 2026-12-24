@@ -33,6 +33,12 @@ function assert(cond, msg) {
 
 async function newPhone(browser, { profile = 'p1', lang, theme = 'light', mockAi = true } = {}) {
   const ctx = await browser.newContext({ ...devices['iPhone 14'], deviceScaleFactor: 1 });
+  // Count interface sounds (Web Audio tones) so tests can check them.
+  await ctx.addInitScript(() => {
+    window.__tones = 0;
+    const orig = BaseAudioContext.prototype.createOscillator;
+    BaseAudioContext.prototype.createOscillator = function () { window.__tones++; return orig.call(this); };
+  });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));

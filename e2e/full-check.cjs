@@ -47,7 +47,7 @@ const PHOTO = process.env.E2E_PHOTO || path.join(__dirname, 'plate.jpg');
     const t = await text(page.getByTestId('meal-breakfast'));
     assert(/banana/i.test(t), 'banana not in breakfast: ' + t);
   });
-  await check(A, 'typo in search is corrected (cooked rise → cooked rice), with "search instead"', page, async () => {
+  await check(A, 'typo in search is corrected (cooked rise → cooked rice) with a sound, and "search instead"', page, async () => {
     await page.getByTestId('fab-add').click();
     await page.getByRole('button', { name: /Quick Search/ }).first().click();
     await page.getByPlaceholder(/Search foods, brands/).click();
@@ -55,6 +55,9 @@ const PHOTO = process.env.E2E_PHOTO || path.join(__dirname, 'plate.jpg');
     const hint = page.getByTestId('search-spelling');
     await hint.waitFor({ timeout: 8000 });
     assert(/cooked rice/.test(await text(hint)), 'hint: ' + (await text(hint)));
+    await page.waitForTimeout(900);
+    const tones = await page.evaluate(() => window.__tones);
+    assert(tones === 2, 'typo sound should play once (2 notes), got ' + tones);
     await page.locator('[role=dialog]').getByText(/Rice/).first().waitFor({ timeout: 8000 });
     await hint.getByRole('button').click();
     await hint.waitFor({ state: 'detached', timeout: 5000 });

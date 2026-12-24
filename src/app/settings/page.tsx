@@ -4,6 +4,7 @@ import { RemindersCard } from "@/components/notifications/reminders-card";
 import { AchievementsSection } from "@/components/achievements/achievements-section";
 import { GuideLinkCard } from "@/components/guide/guide-prompt-card";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { SoundToggle } from "@/components/settings/sound-toggle";
 import React, { useState } from "react";
 import { AppShell } from "@/components/shell/app-shell";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
@@ -144,6 +145,15 @@ export default function SettingsPage() {
                   <p className="text-xs text-muted-foreground">App language on this phone</p>
                 </div>
                 <LanguageSwitcher />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-foreground">Sounds</h3>
+                  <p className="text-xs text-muted-foreground">
+                    A soft sound when search fixes a typo
+                  </p>
+                </div>
+                <SoundToggle />
               </div>
             </section>
 

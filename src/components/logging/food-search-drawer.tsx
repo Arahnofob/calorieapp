@@ -1,6 +1,7 @@
 "use client";
 
 import { correctFoodQuery } from '@/lib/foods/spelling';
+import { playMistakeSound } from '@/lib/sound';
 import { tr } from '@/lib/i18n';
 import { loggingTargetLabel } from '@/lib/meals/label';
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
@@ -130,6 +131,18 @@ function FoodSearchContent({
   );
   /** What is actually searched: the corrected text when there is one. */
   const searchQuery = correctedQuery ?? query;
+  // A soft "oops" once per correction, after typing pauses (not on every keystroke).
+  const soundedFor = React.useRef<string | null>(null);
+  useEffect(() => {
+    if (!correctedQuery) return;
+    const key = `${query.trim().toLowerCase()}>${correctedQuery}`;
+    if (soundedFor.current === key) return;
+    const id = window.setTimeout(() => {
+      soundedFor.current = key;
+      playMistakeSound();
+    }, 600);
+    return () => window.clearTimeout(id);
+  }, [correctedQuery, query]);
   const [activeTab, setActiveTab] = useState<HistoryTab>('recents');
   const [catalogSyncState, setCatalogSyncState] = useState<CatalogSyncState>(() =>
     getCatalogSyncState()

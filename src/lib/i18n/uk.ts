@@ -367,6 +367,8 @@ export const UK_DICTIONARY: Record<string, string> = {
   'Search foods to add as ingredient...': 'Знайдіть продукт для рецепта...',
   'Ingredient name (e.g. Olive Oil)': 'Назва інгредієнта (напр. олія)',
   'Ingredient name': 'Назва інгредієнта',
+  Sounds: 'Звуки',
+  'A soft sound when search fixes a typo': 'Тихий звук, коли пошук виправляє помилку',
   'Showing results for': 'Показано результати для',
   'Search for': 'Шукати',
   'instead': 'натомість',
